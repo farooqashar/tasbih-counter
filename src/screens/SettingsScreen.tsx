@@ -40,10 +40,10 @@ export const SettingsScreen: React.FC = () => {
 
   const switchColors = (value: boolean) => ({
     trackColor: { false: theme.switchTrackOff, true: theme.primaryAccent },
-    thumbColor: value ? theme.textOnAccent : theme.switchThumbOff,
+    thumbColor: value ? theme.switchThumbOn : theme.switchThumbOff,
     ios_backgroundColor: theme.switchTrackOff,
     // react-native-web only; its on-state thumb ignores thumbColor
-    activeThumbColor: theme.textOnAccent,
+    activeThumbColor: theme.switchThumbOn,
   });
 
   const handleSelectTarget = (value: number) => {

@@ -27,7 +27,7 @@ describe('Settings switch colors', () => {
     const on = getByTestId('switch-haptics').props;
 
     expect(off.thumbTintColor).toBe(theme.switchThumbOff);
-    expect(on.thumbTintColor).toBe(theme.textOnAccent);
+    expect(on.thumbTintColor).toBe(theme.switchThumbOn);
     expect(on.onTintColor).toBe(theme.primaryAccent);
     expect(off.tintColor).toBe(theme.switchTrackOff);
   });
