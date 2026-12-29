@@ -48,7 +48,11 @@ export const SettingsScreen: React.FC = () => {
 
   const handleCustomTargetSubmit = () => {
     const parsed = Number.parseInt(customTargetText, 10);
-    if (Number.isFinite(parsed) && parsed > 0) {
+    if (
+      Number.isFinite(parsed) &&
+      parsed > 0 &&
+      parsed !== settings.defaultTarget
+    ) {
       updateSettings({ defaultTarget: parsed });
       setActiveTarget(parsed);
     }
