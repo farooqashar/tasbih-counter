@@ -152,12 +152,21 @@ export function decrementCounterState(
     };
   });
 
-  const currentToday = state.dailyHistory[todayKey] ?? 0;
   const dailyHistory = { ...state.dailyHistory };
-  if (currentToday > 1) {
-    dailyHistory[todayKey] = currentToday - 1;
-  } else if (currentToday === 1) {
-    delete dailyHistory[todayKey];
+  const historyKey =
+    dailyHistory[todayKey] > 0
+      ? todayKey
+      : Object.keys(dailyHistory)
+          .filter((key) => key <= todayKey && dailyHistory[key] > 0)
+          .sort()
+          .pop();
+  if (historyKey !== undefined) {
+    const count = dailyHistory[historyKey];
+    if (count > 1) {
+      dailyHistory[historyKey] = count - 1;
+    } else {
+      delete dailyHistory[historyKey];
+    }
   }
 
   return {
