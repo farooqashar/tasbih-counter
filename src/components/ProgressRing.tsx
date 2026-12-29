@@ -27,7 +27,7 @@ const AnimatedCircle = Animated.createAnimatedComponent(
 
 export function getRingSize(width: number, height: number): number {
   const size = Math.min(width * 0.72, height * 0.35);
-  return Math.round(Math.max(200, Math.min(310, size)));
+  return Math.round(Math.max(220, Math.min(310, size)));
 }
 
 export const ProgressRing: React.FC<ProgressRingProps> = ({

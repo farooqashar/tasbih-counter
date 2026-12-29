@@ -60,7 +60,7 @@ describe('ProgressRing animation', () => {
 
 describe('getRingSize', () => {
   it.each([
-    ['tiny phone', 320, 568, 200],
+    ['tiny phone', 320, 568, 220],
     ['iPhone SE', 375, 667, 233],
     ['iPhone 14', 390, 844, 281],
     ['iPhone Pro Max', 430, 932, 310],
