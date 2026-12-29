@@ -67,6 +67,12 @@ export const SettingsScreen: React.FC = () => {
     }
   };
 
+  const resetEverything = () => {
+    resetAllData();
+    setCustomTargetDraft(null);
+    setShowTargetError(false);
+  };
+
   const handleResetAll = () => {
     if (Platform.OS === 'web') {
       const confirmed =
@@ -76,7 +82,7 @@ export const SettingsScreen: React.FC = () => {
             )
           : true;
       if (confirmed) {
-        resetAllData();
+        resetEverything();
       }
       return;
     }
@@ -88,9 +94,7 @@ export const SettingsScreen: React.FC = () => {
         {
           text: 'Reset All',
           style: 'destructive',
-          onPress: () => {
-            resetAllData();
-          },
+          onPress: resetEverything,
         },
       ]
     );

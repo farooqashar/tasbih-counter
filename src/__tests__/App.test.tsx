@@ -7,6 +7,7 @@ import {
   renderHook,
   waitFor,
 } from '@testing-library/react-native';
+import { Alert } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Haptics from 'expo-haptics';
 import App from '../../App';
@@ -158,6 +159,29 @@ describe('Tasbih App integration', () => {
     await fireEvent.press(getByTestId('tab-settings'));
     expect(customTarget().props.value).toBe('1000');
     expect(queryByText(targetError)).toBeNull();
+  });
+
+  it('clears an invalid custom target entry on Reset All', async () => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+    const { getByTestId, queryByText } = await render(<App />);
+    const targetError = 'Enter a whole number from 1 to 9999.';
+    const customTarget = () => getByTestId('settings-custom-target');
+
+    await waitFor(() => expect(getByTestId('tab-settings')).toBeTruthy());
+    await fireEvent.press(getByTestId('tab-settings'));
+    await fireEvent.changeText(customTarget(), '0');
+    await fireEvent(customTarget(), 'submitEditing');
+    expect(queryByText(targetError)).toBeTruthy();
+
+    await fireEvent.press(getByTestId('reset-all-data-button'));
+    const confirm = alert.mock.calls[0][2]?.find((b) => b.text === 'Reset All');
+    await act(async () => {
+      confirm?.onPress?.();
+    });
+
+    expect(customTarget().props.value).toBe('');
+    expect(queryByText(targetError)).toBeNull();
+    alert.mockRestore();
   });
 
   it('rejects invalid targets when creating and editing a counter', async () => {
