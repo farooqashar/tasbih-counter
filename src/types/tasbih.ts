@@ -8,6 +8,7 @@ export interface Counter {
   arabic?: string;
   count: number;
   target: number;
+  rememberedCustomTarget?: number;
   totalCount: number;
   isPreset: boolean;
   createdAt: string;

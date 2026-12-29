@@ -3,6 +3,7 @@ import type { AppSettings, Counter, DailyHistory, TasbihState } from '../types/t
 import {
   createInitialState,
   DEFAULT_SETTINGS,
+  isCustomQuickTarget,
   sanitizeTarget,
 } from '../utils/counterLogic';
 
@@ -31,6 +32,9 @@ function normalizeCounters(raw: unknown): Counter[] {
         typeof record.target === 'number'
           ? sanitizeTarget(record.target)
           : DEFAULT_SETTINGS.defaultTarget,
+      rememberedCustomTarget: isCustomQuickTarget(record.rememberedCustomTarget)
+        ? record.rememberedCustomTarget
+        : undefined,
       totalCount:
         typeof record.totalCount === 'number' &&
         Number.isFinite(record.totalCount)

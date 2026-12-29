@@ -13,7 +13,11 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { useTasbih } from '../context/TasbihContext';
 import type { ThemeMode } from '../types/tasbih';
-import { PRESET_TARGETS } from '../utils/counterLogic';
+import {
+  MAX_TARGET,
+  parseTargetInput,
+  PRESET_TARGETS,
+} from '../utils/counterLogic';
 
 const THEME_OPTIONS: { value: ThemeMode; label: string }[] = [
   { value: 'system', label: 'System' },
@@ -27,13 +31,15 @@ export const SettingsScreen: React.FC = () => {
     activeCounter,
     theme,
     updateSettings,
-    setActiveTarget,
+    setActiveAndDefaultTarget,
     resetAllData,
   } = useTasbih();
   const { settings } = state;
 
-  const [customTargetText, setCustomTargetText] = useState(
-    PRESET_TARGETS.includes(settings.defaultTarget as 33 | 99)
+  const [customTargetDraft, setCustomTargetDraft] = useState<string | null>(null);
+  const [showTargetError, setShowTargetError] = useState(false);
+  const customTargetText = customTargetDraft ?? (
+    PRESET_TARGETS.some((preset) => preset === settings.defaultTarget)
       ? ''
       : String(settings.defaultTarget)
   );
@@ -47,22 +53,17 @@ export const SettingsScreen: React.FC = () => {
   });
 
   const handleSelectTarget = (value: number) => {
-    updateSettings({ defaultTarget: value });
-    setActiveTarget(value);
-    if (PRESET_TARGETS.includes(value as 33 | 99)) {
-      setCustomTargetText('');
-    }
+    setActiveAndDefaultTarget(value);
+    setCustomTargetDraft(null);
+    setShowTargetError(false);
   };
 
   const handleCustomTargetSubmit = () => {
-    const parsed = Number.parseInt(customTargetText, 10);
-    if (
-      Number.isFinite(parsed) &&
-      parsed > 0 &&
-      parsed !== settings.defaultTarget
-    ) {
-      updateSettings({ defaultTarget: parsed });
-      setActiveTarget(parsed);
+    const target = parseTargetInput(customTargetText);
+    if (target === null) {
+      setShowTargetError(true);
+    } else {
+      handleSelectTarget(target);
     }
   };
 
@@ -165,9 +166,16 @@ export const SettingsScreen: React.FC = () => {
             <TextInput
               testID="settings-custom-target"
               value={customTargetText}
-              onChangeText={setCustomTargetText}
+              onChangeText={(value) => {
+                setCustomTargetDraft(value);
+                setShowTargetError(false);
+              }}
               onSubmitEditing={handleCustomTargetSubmit}
-              onBlur={handleCustomTargetSubmit}
+              onBlur={() => {
+                if (customTargetDraft !== null || customTargetText !== '') {
+                  handleCustomTargetSubmit();
+                }
+              }}
               keyboardType="number-pad"
               placeholder="Custom"
               placeholderTextColor={theme.textSecondary}
@@ -183,6 +191,14 @@ export const SettingsScreen: React.FC = () => {
               ]}
             />
           </View>
+          {showTargetError && (
+            <Text
+              accessibilityLiveRegion="polite"
+              style={[styles.targetError, { color: theme.danger }]}
+            >
+              Enter a whole number from 1 to {MAX_TARGET}.
+            </Text>
+          )}
         </View>
 
         {/* Feedback Section */}
@@ -443,6 +459,10 @@ const styles = StyleSheet.create({
     fontSize: 14,
     textAlign: 'center',
     fontVariant: ['tabular-nums'],
+  },
+  targetError: {
+    fontSize: 12,
+    marginTop: 6,
   },
   privacyRow: {
     flexDirection: 'row',

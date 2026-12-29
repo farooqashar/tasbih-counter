@@ -38,7 +38,7 @@ export const CounterScreen: React.FC<CounterScreenProps> = ({
     increment,
     decrement,
     resetActive,
-    setActiveTarget,
+    cycleActiveTarget,
   } = useTasbih();
 
   const { width, height } = useWindowDimensions();
@@ -72,11 +72,6 @@ export const CounterScreen: React.FC<CounterScreenProps> = ({
         useNativeDriver: true,
       }),
     ]).start();
-  };
-
-  const handleCycleQuickTarget = () => {
-    const next = activeCounter.target === 33 ? 99 : 33;
-    setActiveTarget(next);
   };
 
   const handleReset = () => {
@@ -148,8 +143,8 @@ export const CounterScreen: React.FC<CounterScreenProps> = ({
 
         <Pressable
           testID="quick-target-pill"
-          onPress={handleCycleQuickTarget}
-          accessibilityLabel={`Target ${activeCounter.target}, tap to switch between 33 and 99`}
+          onPress={cycleActiveTarget}
+          accessibilityLabel={`Target ${activeCounter.target}, tap to cycle targets`}
           style={[
             styles.targetPill,
             {

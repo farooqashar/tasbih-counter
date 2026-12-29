@@ -6,7 +6,10 @@ import {
   STORAGE_KEY,
 } from '../storage/storage';
 import {
+  addCustomCounter,
   createInitialState,
+  cycleActiveTargetState,
+  getActiveCounter,
   incrementCounterState,
 } from '../utils/counterLogic';
 
@@ -40,6 +43,27 @@ describe('storage persistence', () => {
     await AsyncStorage.setItem(STORAGE_KEY, '{not-valid-json');
     const state = await loadTasbihState();
     expect(state.counters).toHaveLength(3);
+  });
+
+  it('retains the active counter’s remembered custom target after reloading', async () => {
+    let state = addCustomCounter(createInitialState(), {
+      name: 'Evening',
+      target: 1000,
+    });
+    state = cycleActiveTargetState(state);
+    expect(getActiveCounter(state).target).toBe(33);
+    await saveTasbihState(state);
+    state = await loadTasbihState();
+
+    for (const target of [99, 100, 1000]) {
+      state = cycleActiveTargetState(state);
+      expect(getActiveCounter(state).target).toBe(target);
+    }
+    state = { ...state, activeCounterId: state.counters[0].id };
+    for (const target of [99, 100, 33]) {
+      state = cycleActiveTargetState(state);
+      expect(getActiveCounter(state).target).toBe(target);
+    }
   });
 
   it('clears persisted state', async () => {

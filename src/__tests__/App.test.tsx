@@ -13,7 +13,11 @@ import App from '../../App';
 import { TasbihProvider, useTasbih } from '../context/TasbihContext';
 import { saveTasbihState } from '../storage/storage';
 import { DARK_THEME } from '../theme/theme';
-import { createInitialState, incrementCounterState } from '../utils/counterLogic';
+import {
+  addCustomCounter,
+  createInitialState,
+  incrementCounterState,
+} from '../utils/counterLogic';
 
 describe('Tasbih App integration', () => {
   beforeEach(async () => {
@@ -92,6 +96,68 @@ describe('Tasbih App integration', () => {
     await fireEvent.press(getByTestId('add-counter-button'));
     expect(getByTestId('counter-name-input').props).toMatchObject(expected);
     expect(getByTestId('counter-target-input').props).toMatchObject(expected);
+  });
+
+  it('cycles back to the active counter’s custom target across tabs without losing taps', async () => {
+    let state = addCustomCounter(createInitialState(), {
+      name: 'Evening',
+      target: 1000,
+    });
+    for (let tap = 0; tap < 5; tap++) {
+      state = incrementCounterState(state, '2026-12-29').nextState;
+    }
+    await saveTasbihState(state);
+    const { getByTestId, getByText } = await render(<App />);
+    await waitFor(() => expect(getByText('Target 1000')).toBeTruthy());
+
+    await fireEvent.press(getByTestId('quick-target-pill'));
+    expect(getByText('Target 33')).toBeTruthy();
+    await fireEvent.press(getByTestId('tab-counters'));
+    await fireEvent.press(getByTestId('tab-counter'));
+
+    for (const target of [99, 100, 1000]) {
+      await fireEvent.press(getByTestId('quick-target-pill'));
+      expect(getByText(`Target ${target}`)).toBeTruthy();
+    }
+    expect(getByTestId('counter-value').props.children).toBe(5);
+  });
+
+  it('applies the existing custom default to the active counter and rejects invalid submissions', async () => {
+    await saveTasbihState(
+      incrementCounterState(createInitialState(), '2026-12-29').nextState
+    );
+    const { getByTestId, getByText, queryByText } = await render(<App />);
+    const targetError = 'Enter a whole number from 1 to 9999.';
+    const customTarget = () => getByTestId('settings-custom-target');
+    const submitTarget = async (target: string) => {
+      await fireEvent.changeText(customTarget(), target);
+      await fireEvent(customTarget(), 'submitEditing');
+    };
+
+    await waitFor(() => expect(getByTestId('tab-settings')).toBeTruthy());
+    await fireEvent.press(getByTestId('tab-settings'));
+    await submitTarget('1000');
+    expect(getByText('Strong haptic at each target (SubhanAllah: 1000)')).toBeTruthy();
+    await fireEvent.press(getByTestId('tab-counter'));
+    await fireEvent.press(getByTestId('quick-target-pill'));
+    expect(getByText('Target 33')).toBeTruthy();
+    await fireEvent.press(getByTestId('tab-settings'));
+    expect(customTarget().props.value).toBe('1000');
+    await fireEvent(customTarget(), 'submitEditing');
+
+    const activeLabel = 'Strong haptic at each target (SubhanAllah: 1000)';
+    expect(getByText(activeLabel)).toBeTruthy();
+    for (const invalid of ['', '0', '-5', '100abc', '10000']) {
+      await submitTarget(invalid);
+      expect(getByText(targetError)).toBeTruthy();
+      expect(getByText(activeLabel)).toBeTruthy();
+    }
+    await fireEvent.press(getByTestId('tab-counter'));
+    expect(getByText('Target 1000')).toBeTruthy();
+    expect(getByTestId('counter-value').props.children).toBe(1);
+    await fireEvent.press(getByTestId('tab-settings'));
+    expect(customTarget().props.value).toBe('1000');
+    expect(queryByText(targetError)).toBeNull();
   });
 
   it('rejects invalid targets when creating and editing a counter', async () => {
