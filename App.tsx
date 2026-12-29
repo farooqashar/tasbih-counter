@@ -14,7 +14,7 @@ import type { TabKey } from './src/types/tasbih';
 
 const MainApp: React.FC = () => {
   const [activeTab, setActiveTab] = useState<TabKey>('counter');
-  const { theme } = useTasbih();
+  const { theme, isLoaded } = useTasbih();
 
   return (
     <SafeAreaView
@@ -22,21 +22,31 @@ const MainApp: React.FC = () => {
       style={[styles.safeArea, { backgroundColor: theme.background }]}
     >
       <StatusBar style={theme.isDark ? 'light' : 'dark'} />
-      <View style={styles.content}>
-        {activeTab === 'counter' && (
-          <CounterScreen
-            isActive={activeTab === 'counter'}
-            onOpenCounters={() => setActiveTab('counters')}
+      {isLoaded ? (
+        <>
+          <View style={styles.content}>
+            {activeTab === 'counter' && (
+              <CounterScreen
+                isActive={activeTab === 'counter'}
+                onOpenCounters={() => setActiveTab('counters')}
+              />
+            )}
+            {activeTab === 'counters' && (
+              <CountersScreen
+                onSelectAndGoToCounter={() => setActiveTab('counter')}
+              />
+            )}
+            {activeTab === 'settings' && <SettingsScreen />}
+          </View>
+          <TabBar
+            activeTab={activeTab}
+            onSelect={setActiveTab}
+            theme={theme}
           />
-        )}
-        {activeTab === 'counters' && (
-          <CountersScreen
-            onSelectAndGoToCounter={() => setActiveTab('counter')}
-          />
-        )}
-        {activeTab === 'settings' && <SettingsScreen />}
-      </View>
-      <TabBar activeTab={activeTab} onSelect={setActiveTab} theme={theme} />
+        </>
+      ) : (
+        <View style={styles.content} />
+      )}
     </SafeAreaView>
   );
 };
