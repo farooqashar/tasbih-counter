@@ -110,6 +110,21 @@ describe('TasbihProvider fast input', () => {
     expect(AsyncStorage.setItem).toHaveBeenCalledTimes(2);
   });
 
+  it('leaves after-prayer mode when a counter is added, keeping the round', async () => {
+    const { result } = await renderTasbih();
+    await act(() => {
+      result.current.openAfterPrayer();
+      result.current.countAfterPrayer();
+    });
+
+    await act(() => result.current.addCounter({ name: '  ' }));
+    expect(result.current.state.afterPrayer).toEqual({ open: true, count: 1 });
+
+    await act(() => result.current.addCounter({ name: 'Astaghfirullah' }));
+    expect(result.current.activeCounter.name).toBe('Astaghfirullah');
+    expect(result.current.state.afterPrayer).toEqual({ open: false, count: 1 });
+  });
+
   it('flushes immediately on inactive, background and unmount without duplicate writes', async () => {
     const addListener = jest.spyOn(AppState, 'addEventListener');
     const { result, unmount } = await renderTasbih();

@@ -327,7 +327,10 @@ export const TasbihProvider: React.FC<{ children: React.ReactNode }> = ({
 
   const addCounter = useCallback(
     (input: { name: string; arabic?: string; target?: number }) => {
-      updateState((prev) => addCustomCounter(prev, input));
+      updateState((prev) => {
+        const next = addCustomCounter(prev, input);
+        return next === prev ? prev : closeAfterPrayerState(next);
+      });
       setLastMilestone(null);
     },
     [updateState]
