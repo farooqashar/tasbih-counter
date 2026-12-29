@@ -1,6 +1,6 @@
-import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
-import Svg, { Circle, Line } from 'react-native-svg';
+import React, { useLayoutEffect, useRef } from 'react';
+import { Animated, Platform, StyleSheet, Text, View } from 'react-native';
+import Svg, { Circle, Line, type CircleProps } from 'react-native-svg';
 import type { AppTheme } from '../theme/theme';
 import { getProgressInCycle } from '../utils/counterLogic';
 
@@ -13,6 +13,22 @@ interface ProgressRingProps {
 }
 
 const TICK_COUNT = 33;
+const PROGRESS_DURATION_MS = 220;
+
+// Animated adds `collapsable`, which react-native-svg forwards to the DOM.
+const WebCircle = React.forwardRef<
+  Circle,
+  CircleProps & { collapsable?: boolean }
+>(({ collapsable, ...props }, ref) => <Circle ref={ref} {...props} />);
+
+const AnimatedCircle = Animated.createAnimatedComponent(
+  Platform.OS === 'web' ? WebCircle : Circle
+);
+
+export function getRingSize(width: number, height: number): number {
+  const size = Math.min(width * 0.72, height * 0.35);
+  return Math.round(Math.max(200, Math.min(310, size)));
+}
 
 export const ProgressRing: React.FC<ProgressRingProps> = ({
   count,
@@ -28,7 +44,32 @@ export const ProgressRing: React.FC<ProgressRingProps> = ({
   const radius = (size - strokeWidth * 2 - 22) / 2;
   const circumference = 2 * Math.PI * radius;
   const clampedProgress = Math.max(0, Math.min(1, progress));
-  const strokeDashoffset = circumference * (1 - clampedProgress);
+  const progressAnim = useRef(new Animated.Value(clampedProgress)).current;
+  const previous = useRef({ count, progress: clampedProgress });
+
+  useLayoutEffect(() => {
+    const last = previous.current;
+    previous.current = { count, progress: clampedProgress };
+    if (clampedProgress === last.progress) return;
+
+    // Progress moving against the count means a cycle wrapped.
+    const wrapped =
+      (count - last.count) * (clampedProgress - last.progress) < 0;
+    if (count === 0 || wrapped) {
+      progressAnim.setValue(clampedProgress);
+      return;
+    }
+    Animated.timing(progressAnim, {
+      toValue: clampedProgress,
+      duration: PROGRESS_DURATION_MS,
+      useNativeDriver: false,
+    }).start();
+  }, [count, clampedProgress, progressAnim]);
+
+  const strokeDashoffset = progressAnim.interpolate({
+    inputRange: [0, 1],
+    outputRange: [circumference, 0],
+  });
   const outerTickRadius = size / 2 - 4;
   const innerTickRadius = size / 2 - 10;
 
@@ -84,7 +125,8 @@ export const ProgressRing: React.FC<ProgressRingProps> = ({
         />
 
         {/* Active progress arc */}
-        <Circle
+        <AnimatedCircle
+          testID="progress-arc"
           cx={center}
           cy={center}
           r={radius}
@@ -102,7 +144,10 @@ export const ProgressRing: React.FC<ProgressRingProps> = ({
       <View style={styles.centerContent} pointerEvents="none">
         <Text
           testID="counter-value"
-          style={[styles.countText, { color: theme.textPrimary }]}
+          style={[
+            styles.countText,
+            { color: theme.textPrimary, fontSize: Math.round(size * 0.268) },
+          ]}
           numberOfLines={1}
           adjustsFontSizeToFit
         >
@@ -153,7 +198,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 28,
   },
   countText: {
-    fontSize: 74,
     fontWeight: '300',
     letterSpacing: -2,
     fontVariant: ['tabular-nums'],

@@ -6,6 +6,7 @@ import {
   Pressable,
   StyleSheet,
   Text,
+  useWindowDimensions,
   View,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -14,7 +15,7 @@ import {
   deactivateKeepAwake,
 } from 'expo-keep-awake';
 import { useTasbih } from '../context/TasbihContext';
-import { ProgressRing } from '../components/ProgressRing';
+import { getRingSize, ProgressRing } from '../components/ProgressRing';
 
 interface CounterScreenProps {
   isActive: boolean;
@@ -40,6 +41,7 @@ export const CounterScreen: React.FC<CounterScreenProps> = ({
     setActiveTarget,
   } = useTasbih();
 
+  const { width, height } = useWindowDimensions();
   const scaleAnim = useRef(new Animated.Value(1)).current;
 
   useEffect(() => {
@@ -201,6 +203,7 @@ export const CounterScreen: React.FC<CounterScreenProps> = ({
             count={activeCounter.count}
             target={activeCounter.target}
             theme={theme}
+            size={getRingSize(width, height)}
           />
         </Animated.View>
 
