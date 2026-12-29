@@ -23,6 +23,13 @@ import {
   updateCounter,
 } from '../utils/counterLogic';
 import {
+  closeAfterPrayerState,
+  decrementAfterPrayerState,
+  incrementAfterPrayerState,
+  openAfterPrayerState,
+  restartAfterPrayerState,
+} from '../utils/afterPrayer';
+import {
   calculateStreak,
   getAllTimeHistoryCount,
   getTodayCount,
@@ -57,6 +64,11 @@ export interface TasbihContextValue {
   resetCounter: (counterId: string) => void;
   selectCounter: (counterId: string) => void;
   cycleActiveTarget: () => void;
+  openAfterPrayer: () => void;
+  exitAfterPrayer: () => void;
+  countAfterPrayer: () => void;
+  undoAfterPrayer: () => void;
+  restartAfterPrayer: () => void;
   setActiveAndDefaultTarget: (target: number) => void;
   addCounter: (input: { name: string; arabic?: string; target?: number }) => void;
   editCounter: (
@@ -225,7 +237,10 @@ export const TasbihProvider: React.FC<{ children: React.ReactNode }> = ({
   }, [updateState]);
 
   const selectCounter = useCallback((counterId: string) => {
-    updateState((prev) => ({ ...prev, activeCounterId: counterId }));
+    updateState((prev) => ({
+      ...closeAfterPrayerState(prev),
+      activeCounterId: counterId,
+    }));
     setLastMilestone(null);
     if (stateRef.current.settings.hapticsEnabled) {
       triggerSelectionHaptic();
@@ -259,6 +274,56 @@ export const TasbihProvider: React.FC<{ children: React.ReactNode }> = ({
       triggerSelectionHaptic();
     }
   }, [updateState]);
+
+  const changeAfterPrayer = useCallback(
+    (update: (current: TasbihState) => TasbihState) => {
+      updateState(update);
+      setLastMilestone(null);
+      if (stateRef.current.settings.hapticsEnabled) {
+        triggerSelectionHaptic();
+      }
+    },
+    [updateState]
+  );
+
+  const openAfterPrayer = useCallback(
+    () => changeAfterPrayer(openAfterPrayerState),
+    [changeAfterPrayer]
+  );
+  const exitAfterPrayer = useCallback(
+    () => changeAfterPrayer(closeAfterPrayerState),
+    [changeAfterPrayer]
+  );
+  const restartAfterPrayer = useCallback(
+    () => changeAfterPrayer(restartAfterPrayerState),
+    [changeAfterPrayer]
+  );
+  const undoAfterPrayer = useCallback(() => {
+    const currentKey = getTodayKey();
+    setTodayKey(currentKey);
+    changeAfterPrayer((prev) => decrementAfterPrayerState(prev, currentKey));
+  }, [changeAfterPrayer]);
+
+  const countAfterPrayer = useCallback(() => {
+    const current = stateRef.current;
+    const currentKey = getTodayKey();
+    setTodayKey(currentKey);
+    const { nextState, finishedStage } = incrementAfterPrayerState(
+      current,
+      currentKey
+    );
+    if (nextState === current) return;
+    updateState(nextState);
+
+    if (current.settings.hapticsEnabled) {
+      if (finishedStage) triggerTargetHaptic();
+      else triggerTapHaptic();
+    }
+    if (current.settings.soundEnabled) {
+      if (finishedStage) playMilestone();
+      else playTap();
+    }
+  }, [playMilestone, playTap, updateState]);
 
   const addCounter = useCallback(
     (input: { name: string; arabic?: string; target?: number }) => {
@@ -339,6 +404,11 @@ export const TasbihProvider: React.FC<{ children: React.ReactNode }> = ({
       resetCounter,
       selectCounter,
       cycleActiveTarget,
+      openAfterPrayer,
+      exitAfterPrayer,
+      countAfterPrayer,
+      undoAfterPrayer,
+      restartAfterPrayer,
       setActiveAndDefaultTarget,
       addCounter,
       editCounter,
@@ -362,6 +432,11 @@ export const TasbihProvider: React.FC<{ children: React.ReactNode }> = ({
       resetCounter,
       selectCounter,
       cycleActiveTarget,
+      openAfterPrayer,
+      exitAfterPrayer,
+      countAfterPrayer,
+      undoAfterPrayer,
+      restartAfterPrayer,
       setActiveAndDefaultTarget,
       addCounter,
       editCounter,

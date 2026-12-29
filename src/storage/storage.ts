@@ -1,5 +1,12 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import type { AppSettings, Counter, DailyHistory, TasbihState } from '../types/tasbih';
+import type {
+  AfterPrayerSession,
+  AppSettings,
+  Counter,
+  DailyHistory,
+  TasbihState,
+} from '../types/tasbih';
+import { AFTER_PRAYER_TOTAL } from '../utils/afterPrayer';
 import {
   createInitialState,
   DEFAULT_SETTINGS,
@@ -97,6 +104,16 @@ function normalizeSettings(raw: unknown): AppSettings {
   };
 }
 
+function normalizeAfterPrayer(raw: unknown): AfterPrayerSession | undefined {
+  if (!raw || typeof raw !== 'object') return undefined;
+  const { open, count } = raw as Record<string, unknown>;
+  if (typeof count !== 'number' || !Number.isFinite(count)) return undefined;
+  return {
+    open: open === true,
+    count: Math.max(0, Math.min(AFTER_PRAYER_TOTAL, Math.floor(count))),
+  };
+}
+
 export async function loadTasbihState(): Promise<TasbihState> {
   try {
     const json = await AsyncStorage.getItem(STORAGE_KEY);
@@ -113,6 +130,7 @@ export async function loadTasbihState(): Promise<TasbihState> {
       activeCounterId,
       dailyHistory: normalizeHistory(parsed.dailyHistory),
       settings: normalizeSettings(parsed.settings),
+      afterPrayer: normalizeAfterPrayer(parsed.afterPrayer),
     };
   } catch {
     return createInitialState();
