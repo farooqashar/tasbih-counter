@@ -101,8 +101,9 @@ export const TasbihProvider: React.FC<{ children: React.ReactNode }> = ({
       if (next === current) return;
       stateRef.current = next;
       setState(next);
-      if (persistTimer.current !== null) clearTimeout(persistTimer.current);
-      persistTimer.current = setTimeout(flushPersistence, PERSIST_DELAY_MS);
+      if (persistTimer.current === null) {
+        persistTimer.current = setTimeout(flushPersistence, PERSIST_DELAY_MS);
+      }
     },
     [flushPersistence]
   );

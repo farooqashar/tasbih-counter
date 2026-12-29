@@ -62,7 +62,7 @@ describe('TasbihProvider fast input', () => {
     expect(result.current.lastMilestone).toMatchObject({ count: 33 });
   });
 
-  it('coalesces rapid writes and persists the latest state after the last change', async () => {
+  it('coalesces writes and persists the latest state while tapping continues', async () => {
     const { result } = await renderTasbih();
     jest.useFakeTimers();
 
@@ -78,22 +78,36 @@ describe('TasbihProvider fast input', () => {
       jest.advanceTimersByTime(200);
       result.current.increment();
     });
-    await act(() => {
-      jest.advanceTimersByTime(200);
-      result.current.decrement();
-      result.current.increment();
-      result.current.increment();
-    });
-    jest.advanceTimersByTime(249);
+    jest.advanceTimersByTime(49);
     expect(AsyncStorage.setItem).not.toHaveBeenCalled();
 
     jest.advanceTimersByTime(1);
     expect(AsyncStorage.setItem).toHaveBeenCalledTimes(1);
-    const [, value] = jest.mocked(AsyncStorage.setItem).mock.calls[0];
+    const [, firstValue] = jest.mocked(AsyncStorage.setItem).mock.calls[0];
+    expect(JSON.parse(firstValue).counters[0].count).toBe(2);
+
+    await act(() => {
+      jest.advanceTimersByTime(150);
+      result.current.decrement();
+      result.current.increment();
+      result.current.increment();
+    });
+    await act(() => {
+      jest.advanceTimersByTime(200);
+      result.current.increment();
+    });
+    jest.advanceTimersByTime(49);
+    expect(AsyncStorage.setItem).toHaveBeenCalledTimes(1);
+
+    jest.advanceTimersByTime(1);
+    expect(AsyncStorage.setItem).toHaveBeenCalledTimes(2);
+    const [, value] = jest.mocked(AsyncStorage.setItem).mock.calls[1];
     expect(JSON.parse(value)).toMatchObject({
-      counters: expect.arrayContaining([{ ...result.current.activeCounter, count: 3 }]),
+      counters: expect.arrayContaining([{ ...result.current.activeCounter, count: 4 }]),
       dailyHistory: result.current.state.dailyHistory,
     });
+    jest.advanceTimersByTime(250);
+    expect(AsyncStorage.setItem).toHaveBeenCalledTimes(2);
   });
 
   it('flushes immediately on inactive, background and unmount without duplicate writes', async () => {
