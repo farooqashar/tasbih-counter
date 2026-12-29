@@ -80,7 +80,15 @@ export const CounterScreen: React.FC<CounterScreenProps> = ({
   const handleReset = () => {
     if (activeCounter.count === 0) return;
     if (Platform.OS === 'web') {
-      resetActive();
+      const confirmed =
+        typeof window !== 'undefined' && typeof window.confirm === 'function'
+          ? window.confirm(
+              `Reset ${activeCounter.name} from ${activeCounter.count} back to 0?`
+            )
+          : true;
+      if (confirmed) {
+        resetActive();
+      }
       return;
     }
     Alert.alert(

@@ -91,7 +91,15 @@ export const CountersScreen: React.FC<CountersScreenProps> = ({
 
   const handleDelete = (counter: Counter) => {
     if (Platform.OS === 'web') {
-      deleteCounter(counter.id);
+      const confirmed =
+        typeof window !== 'undefined' && typeof window.confirm === 'function'
+          ? window.confirm(
+              `Delete "${counter.name}"? Your daily history will remain.`
+            )
+          : true;
+      if (confirmed) {
+        deleteCounter(counter.id);
+      }
       return;
     }
     Alert.alert(

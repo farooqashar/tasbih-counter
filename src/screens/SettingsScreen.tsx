@@ -56,7 +56,15 @@ export const SettingsScreen: React.FC = () => {
 
   const handleResetAll = () => {
     if (Platform.OS === 'web') {
-      resetAllData();
+      const confirmed =
+        typeof window !== 'undefined' && typeof window.confirm === 'function'
+          ? window.confirm(
+              'Clear all saved counters, daily history, and streak from this device?'
+            )
+          : true;
+      if (confirmed) {
+        resetAllData();
+      }
       return;
     }
     Alert.alert(
