@@ -32,7 +32,8 @@ export function getTodayKey(now: Date = new Date()): string {
 }
 
 export function msUntilNextDay(now: Date = new Date()): number {
-  return addDays(now, 1).getTime() - now.getTime();
+  const nextDay = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+  return nextDay.getTime() - now.getTime();
 }
 
 export function getTodayCount(
