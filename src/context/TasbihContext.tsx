@@ -13,6 +13,7 @@ import { type AppTheme, getTheme } from '../theme/theme';
 import {
   addCustomCounter,
   createInitialState,
+  cycleActiveTargetState,
   decrementCounterState,
   deleteCustomCounter,
   getActiveCounter,
@@ -55,7 +56,8 @@ export interface TasbihContextValue {
   resetActive: () => void;
   resetCounter: (counterId: string) => void;
   selectCounter: (counterId: string) => void;
-  setActiveTarget: (target: number) => void;
+  cycleActiveTarget: () => void;
+  setActiveAndDefaultTarget: (target: number) => void;
   addCounter: (input: { name: string; arabic?: string; target?: number }) => void;
   editCounter: (
     counterId: string,
@@ -230,11 +232,29 @@ export const TasbihProvider: React.FC<{ children: React.ReactNode }> = ({
     }
   }, [updateState]);
 
-  const setActiveTarget = useCallback((target: number) => {
+  const cycleActiveTarget = useCallback(() => {
+    updateState(cycleActiveTargetState);
+    setLastMilestone(null);
+    if (stateRef.current.settings.hapticsEnabled) {
+      triggerSelectionHaptic();
+    }
+  }, [updateState]);
+
+  const setActiveAndDefaultTarget = useCallback((target: number) => {
     const safe = sanitizeTarget(target);
-    updateState((prev) =>
-      updateCounter(prev, prev.activeCounterId, { target: safe })
-    );
+    const current = stateRef.current;
+    const active = getActiveCounter(current);
+    const activeChanged = active.target !== safe;
+    if (!activeChanged && current.settings.defaultTarget === safe) return;
+
+    const next = activeChanged
+      ? updateCounter(current, active.id, { target: safe })
+      : current;
+    updateState({
+      ...next,
+      settings: { ...current.settings, defaultTarget: safe },
+    });
+    if (activeChanged) setLastMilestone(null);
     if (stateRef.current.settings.hapticsEnabled) {
       triggerSelectionHaptic();
     }
@@ -318,7 +338,8 @@ export const TasbihProvider: React.FC<{ children: React.ReactNode }> = ({
       resetActive,
       resetCounter,
       selectCounter,
-      setActiveTarget,
+      cycleActiveTarget,
+      setActiveAndDefaultTarget,
       addCounter,
       editCounter,
       deleteCounter,
@@ -340,7 +361,8 @@ export const TasbihProvider: React.FC<{ children: React.ReactNode }> = ({
       resetActive,
       resetCounter,
       selectCounter,
-      setActiveTarget,
+      cycleActiveTarget,
+      setActiveAndDefaultTarget,
       addCounter,
       editCounter,
       deleteCounter,

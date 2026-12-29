@@ -2,6 +2,7 @@ import type { AppSettings, Counter, TasbihState } from '../types/tasbih';
 
 export const PRESET_TARGETS = [33, 99] as const;
 export const MAX_TARGET = 9999;
+const QUICK_TARGETS: readonly number[] = [...PRESET_TARGETS, 100];
 
 export const DEFAULT_SETTINGS: AppSettings = {
   defaultTarget: 33,
@@ -61,6 +62,41 @@ export function sanitizeTarget(value: number): number {
   if (!Number.isFinite(value)) return 33;
   const rounded = Math.round(value);
   return Math.max(1, Math.min(MAX_TARGET, rounded));
+}
+
+export function parseTargetInput(input: string): number | null {
+  const target = Number(input);
+  return /^\d+$/.test(input) && target >= 1 && target <= MAX_TARGET
+    ? target
+    : null;
+}
+
+export function isCustomQuickTarget(value: unknown): value is number {
+  return (
+    typeof value === 'number' &&
+    Number.isInteger(value) &&
+    value >= 1 &&
+    value <= MAX_TARGET &&
+    !QUICK_TARGETS.includes(value)
+  );
+}
+
+export function cycleActiveTargetState(state: TasbihState): TasbihState {
+  const active = getActiveCounter(state);
+  const presetIndex = QUICK_TARGETS.indexOf(active.target);
+  const rememberedCustomTarget =
+    presetIndex === -1 ? active.target : active.rememberedCustomTarget;
+  const target =
+    QUICK_TARGETS[presetIndex + 1] ?? rememberedCustomTarget ?? QUICK_TARGETS[0];
+
+  return {
+    ...state,
+    counters: state.counters.map((counter) =>
+      counter.id === active.id
+        ? { ...counter, target, rememberedCustomTarget }
+        : counter
+    ),
+  };
 }
 
 export interface CycleProgress {
@@ -242,6 +278,10 @@ export function updateCounter(
         name: nextName,
         arabic: nextArabic,
         target: nextTarget,
+        rememberedCustomTarget:
+          nextTarget === counter.target
+            ? counter.rememberedCustomTarget
+            : undefined,
       };
     }),
   };

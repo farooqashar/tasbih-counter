@@ -17,6 +17,7 @@ import type { Counter } from '../types/tasbih';
 import {
   getProgressInCycle,
   MAX_TARGET,
+  parseTargetInput,
   PRESET_TARGETS,
 } from '../utils/counterLogic';
 import { getRecentDays, parseDateKey } from '../utils/date';
@@ -49,9 +50,7 @@ export const CountersScreen: React.FC<CountersScreenProps> = ({
   const [targetInput, setTargetInput] = useState(
     String(state.settings.defaultTarget)
   );
-  const target = Number(targetInput);
-  const isTargetValid =
-    /^\d+$/.test(targetInput) && target >= 1 && target <= MAX_TARGET;
+  const target = parseTargetInput(targetInput);
 
   const recentDays = useMemo(
     () => getRecentDays(state.dailyHistory, 7, parseDateKey(todayKey)),
@@ -80,7 +79,7 @@ export const CountersScreen: React.FC<CountersScreenProps> = ({
 
   const handleSave = () => {
     const trimmed = nameInput.trim();
-    if (!trimmed || !isTargetValid) return;
+    if (!trimmed || target === null) return;
 
     if (editingCounter) {
       editCounter(editingCounter.id, {
@@ -523,7 +522,7 @@ export const CountersScreen: React.FC<CountersScreenProps> = ({
                 ]}
               />
             </View>
-            {!isTargetValid && (
+            {target === null && (
               <Text
                 accessibilityLiveRegion="polite"
                 style={[styles.targetError, { color: theme.danger }]}
