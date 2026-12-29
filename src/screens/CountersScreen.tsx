@@ -15,6 +15,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useTasbih } from '../context/TasbihContext';
 import type { Counter } from '../types/tasbih';
 import {
+  formatCompactCount,
   getProgressInCycle,
   MAX_TARGET,
   parseTargetInput,
@@ -323,6 +324,24 @@ export const CountersScreen: React.FC<CountersScreenProps> = ({
               return (
                 <View key={day.dateKey} style={styles.historyCol}>
                   <View style={styles.barWrap}>
+                    {day.count > 0 && (
+                      <Text
+                        testID={`history-count-${day.dateKey}`}
+                        numberOfLines={1}
+                        maxFontSizeMultiplier={1.3}
+                        style={[
+                          styles.barCount,
+                          {
+                            color: day.isToday
+                              ? theme.primaryAccent
+                              : theme.textSecondary,
+                            fontWeight: day.isToday ? '600' : '400',
+                          },
+                        ]}
+                      >
+                        {formatCompactCount(day.count)}
+                      </Text>
+                    )}
                     <View
                       style={[
                         styles.bar,
@@ -646,13 +665,17 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   barWrap: {
-    height: 46,
+    height: 62,
     justifyContent: 'flex-end',
     alignItems: 'center',
   },
   bar: {
     width: 14,
     borderRadius: 7,
+  },
+  barCount: {
+    fontSize: 11,
+    marginBottom: 3,
   },
   dayLabel: {
     fontSize: 11,

@@ -3,6 +3,7 @@ import {
   createInitialState,
   decrementCounterState,
   deleteCustomCounter,
+  formatCompactCount,
   getActiveCounter,
   getProgressInCycle,
   incrementCounterState,
@@ -161,5 +162,22 @@ describe('counterLogic', () => {
     expect(sanitizeTarget(-5)).toBe(1);
     expect(sanitizeTarget(99999)).toBe(9999);
     expect(sanitizeTarget(Number.NaN)).toBe(33);
+  });
+
+  it('formats history counts compactly without overstating them', () => {
+    const cases: [number, string][] = [
+      [1, '1'],
+      [999, '999'],
+      [1000, '1k'],
+      [1280, '1.2k'],
+      [1999, '1.9k'],
+      [12345, '12k'],
+      [999999, '999k'],
+      [1000000, '1M'],
+      [2560000, '2.5M'],
+    ];
+    for (const [count, label] of cases) {
+      expect(formatCompactCount(count)).toBe(label);
+    }
   });
 });

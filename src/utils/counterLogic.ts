@@ -304,3 +304,11 @@ export function deleteCustomCounter(
     activeCounterId,
   };
 }
+
+/** Truncates rather than rounds, so a label never overstates the count. */
+export function formatCompactCount(count: number): string {
+  if (count < 1000) return String(count);
+  const [unit, suffix] = count < 1_000_000 ? [1000, 'k'] : [1_000_000, 'M'];
+  const value = count / unit;
+  return `${value < 10 ? Math.floor(value * 10) / 10 : Math.floor(value)}${suffix}`;
+}
