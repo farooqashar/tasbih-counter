@@ -4,6 +4,7 @@ import {
   getAllTimeHistoryCount,
   getRecentDays,
   getTodayCount,
+  msUntilNextDay,
 } from '../utils/date';
 
 describe('date and streak helpers', () => {
@@ -37,6 +38,11 @@ describe('date and streak helpers', () => {
       '2026-12-26': 99,
     };
     expect(calculateStreak(history, today)).toBe(0);
+  });
+
+  it('measures the time left until the next local midnight', () => {
+    expect(msUntilNextDay(new Date(2026, 11, 31, 23, 59))).toBe(60_000);
+    expect(msUntilNextDay(new Date(2026, 11, 29))).toBe(24 * 60 * 60 * 1000);
   });
 
   it('returns 7 recent days ending on today', () => {

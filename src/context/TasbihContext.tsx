@@ -26,6 +26,7 @@ import {
   getAllTimeHistoryCount,
   getTodayCount,
   getTodayKey,
+  msUntilNextDay,
   parseDateKey,
 } from '../utils/date';
 import {
@@ -45,6 +46,7 @@ export interface TasbihContextValue {
   activeCounter: Counter;
   theme: AppTheme;
   isLoaded: boolean;
+  todayKey: string;
   todayCount: number;
   streak: number;
   allTimeCount: number;
@@ -99,13 +101,20 @@ export const TasbihProvider: React.FC<{ children: React.ReactNode }> = ({
   }, []);
 
   useEffect(() => {
+    let timer: ReturnType<typeof setTimeout>;
+    const refreshDay = () => {
+      clearTimeout(timer);
+      setTodayKey(getTodayKey());
+      timer = setTimeout(refreshDay, msUntilNextDay());
+    };
+    refreshDay();
     const subscription = AppState.addEventListener('change', (nextState) => {
       if (nextState === 'active') {
-        const currentKey = getTodayKey();
-        setTodayKey((prev) => (prev === currentKey ? prev : currentKey));
+        refreshDay();
       }
     });
     return () => {
+      clearTimeout(timer);
       subscription.remove();
     };
   }, []);
@@ -255,6 +264,7 @@ export const TasbihProvider: React.FC<{ children: React.ReactNode }> = ({
       activeCounter,
       theme,
       isLoaded,
+      todayKey,
       todayCount,
       streak,
       allTimeCount,
@@ -276,6 +286,7 @@ export const TasbihProvider: React.FC<{ children: React.ReactNode }> = ({
       activeCounter,
       theme,
       isLoaded,
+      todayKey,
       todayCount,
       streak,
       allTimeCount,

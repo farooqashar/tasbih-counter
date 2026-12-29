@@ -217,7 +217,10 @@ export const CounterScreen: React.FC<CounterScreenProps> = ({
             <Text style={[styles.metaLabel, { color: theme.textSecondary }]}>
               Today
             </Text>
-            <Text style={[styles.metaValue, { color: theme.textPrimary }]}>
+            <Text
+              testID="today-count"
+              style={[styles.metaValue, { color: theme.textPrimary }]}
+            >
               {todayCount}
             </Text>
           </View>

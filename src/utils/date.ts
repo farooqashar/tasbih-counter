@@ -31,6 +31,10 @@ export function getTodayKey(now: Date = new Date()): string {
   return formatDateKey(now);
 }
 
+export function msUntilNextDay(now: Date = new Date()): number {
+  return addDays(now, 1).getTime() - now.getTime();
+}
+
 export function getTodayCount(
   dailyHistory: DailyHistory,
   now: Date = new Date()

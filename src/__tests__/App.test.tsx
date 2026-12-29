@@ -1,11 +1,15 @@
 import React from 'react';
-import { fireEvent, render, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Haptics from 'expo-haptics';
 import App from '../../App';
 import { DARK_THEME } from '../theme/theme';
 
 describe('Tasbih App integration', () => {
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
   beforeEach(async () => {
     await AsyncStorage.clear();
     jest.clearAllMocks();
@@ -82,5 +86,33 @@ describe('Tasbih App integration', () => {
     await fireEvent.press(getByTestId('add-counter-button'));
     expect(getByTestId('counter-name-input').props).toMatchObject(expected);
     expect(getByTestId('counter-target-input').props).toMatchObject(expected);
+  });
+
+  it('rolls Today, streak, and history chart over at midnight while left open', async () => {
+    jest.useFakeTimers({ now: new Date(2026, 2, 2, 23, 59) });
+    const { getByTestId, getByText, getAllByText } = await render(<App />);
+    await waitFor(() => {
+      expect(getByTestId('tap-anywhere-area')).toBeTruthy();
+    });
+    const lastWeekday = () =>
+      getAllByText(/^(Sun|Mon|Tue|Wed|Thu|Fri|Sat)$/)[6].props.children;
+    const advance = (ms: number) =>
+      act(async () => {
+        jest.advanceTimersByTime(ms);
+      });
+
+    await fireEvent.press(getByTestId('tap-anywhere-area'));
+    expect(getByTestId('today-count').props.children).toBe(1);
+
+    await advance(2 * 60 * 1000);
+    expect(getByTestId('today-count').props.children).toBe(0);
+
+    await fireEvent.press(getByTestId('tab-counters'));
+    expect(lastWeekday()).toBe('Tue');
+    expect(getByText('1d')).toBeTruthy();
+
+    await advance(24 * 60 * 60 * 1000);
+    expect(lastWeekday()).toBe('Wed');
+    expect(getByText('0d')).toBeTruthy();
   });
 });
