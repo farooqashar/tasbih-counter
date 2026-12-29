@@ -45,6 +45,7 @@ export interface TasbihContextValue {
   activeCounter: Counter;
   theme: AppTheme;
   isLoaded: boolean;
+  todayKey: string;
   todayCount: number;
   streak: number;
   allTimeCount: number;
@@ -99,13 +100,31 @@ export const TasbihProvider: React.FC<{ children: React.ReactNode }> = ({
   }, []);
 
   useEffect(() => {
+    let midnightTimeout: ReturnType<typeof setTimeout>;
+    const refreshDay = () => {
+      clearTimeout(midnightTimeout);
+      const now = new Date();
+      setTodayKey(getTodayKey(now));
+      const nextMidnight = new Date(
+        now.getFullYear(),
+        now.getMonth(),
+        now.getDate() + 1,
+        0, 0, 0, 50
+      );
+      midnightTimeout = setTimeout(
+        refreshDay,
+        nextMidnight.getTime() - now.getTime()
+      );
+    };
+
+    refreshDay();
     const subscription = AppState.addEventListener('change', (nextState) => {
       if (nextState === 'active') {
-        const currentKey = getTodayKey();
-        setTodayKey((prev) => (prev === currentKey ? prev : currentKey));
+        refreshDay();
       }
     });
     return () => {
+      clearTimeout(midnightTimeout);
       subscription.remove();
     };
   }, []);
@@ -149,7 +168,9 @@ export const TasbihProvider: React.FC<{ children: React.ReactNode }> = ({
   }, [playMilestone, playTap]);
 
   const decrement = useCallback(() => {
-    setState((prev) => decrementCounterState(prev, getTodayKey()));
+    const currentKey = getTodayKey();
+    setTodayKey(currentKey);
+    setState((prev) => decrementCounterState(prev, currentKey));
     if (stateRef.current.settings.hapticsEnabled) {
       triggerSelectionHaptic();
     }
@@ -255,6 +276,7 @@ export const TasbihProvider: React.FC<{ children: React.ReactNode }> = ({
       activeCounter,
       theme,
       isLoaded,
+      todayKey,
       todayCount,
       streak,
       allTimeCount,
@@ -276,6 +298,7 @@ export const TasbihProvider: React.FC<{ children: React.ReactNode }> = ({
       activeCounter,
       theme,
       isLoaded,
+      todayKey,
       todayCount,
       streak,
       allTimeCount,

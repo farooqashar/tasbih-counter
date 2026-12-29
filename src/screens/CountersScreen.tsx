@@ -16,7 +16,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useTasbih } from '../context/TasbihContext';
 import type { Counter } from '../types/tasbih';
 import { getProgressInCycle, PRESET_TARGETS } from '../utils/counterLogic';
-import { getRecentDays } from '../utils/date';
+import { getRecentDays, parseDateKey } from '../utils/date';
 
 interface CountersScreenProps {
   onSelectAndGoToCounter: () => void;
@@ -29,6 +29,7 @@ export const CountersScreen: React.FC<CountersScreenProps> = ({
     state,
     activeCounter,
     theme,
+    todayKey,
     todayCount,
     streak,
     allTimeCount,
@@ -47,8 +48,8 @@ export const CountersScreen: React.FC<CountersScreenProps> = ({
   );
 
   const recentDays = useMemo(
-    () => getRecentDays(state.dailyHistory, 7),
-    [state.dailyHistory]
+    () => getRecentDays(state.dailyHistory, 7, parseDateKey(todayKey)),
+    [state.dailyHistory, todayKey]
   );
   const maxRecent = Math.max(1, ...recentDays.map((d) => d.count));
 
