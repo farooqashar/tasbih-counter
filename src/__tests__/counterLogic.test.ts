@@ -10,6 +10,7 @@ import {
   sanitizeTarget,
   updateCounter,
 } from '../utils/counterLogic';
+import { getAllTimeHistoryCount } from '../utils/date';
 
 describe('counterLogic', () => {
   it('creates initial state with three presets at target 33', () => {
@@ -74,6 +75,62 @@ describe('counterLogic', () => {
     state = resetCounterState(state);
     expect(getActiveCounter(state).count).toBe(0);
     expect(state.dailyHistory['2026-12-29']).toBe(1);
+  });
+
+  it.each([undefined, 0])(
+    'undoes the most recent eligible day when today has %s taps',
+    (todayCount) => {
+      const today = '2026-12-30';
+      const yesterday = '2026-12-29';
+      const olderDay = '2026-12-28';
+      const futureDay = '2026-12-31';
+      let state = createInitialState();
+      for (const date of [yesterday, futureDay, olderDay, yesterday]) {
+        state = incrementCounterState(state, date).nextState;
+      }
+      if (todayCount !== undefined) {
+        state = { ...state, dailyHistory: { ...state.dailyHistory, [today]: todayCount } };
+      }
+
+      const afterUndo = decrementCounterState(state, today);
+      expect(getActiveCounter(afterUndo)).toMatchObject({ count: 3, totalCount: 3 });
+      expect(afterUndo.dailyHistory).toEqual({ ...state.dailyHistory, [yesterday]: 1 });
+      expect(getAllTimeHistoryCount(afterUndo.dailyHistory)).toBe(3);
+
+      const afterSecondUndo = decrementCounterState(afterUndo, today);
+      expect(getActiveCounter(afterSecondUndo)).toMatchObject({ count: 2, totalCount: 2 });
+      expect(afterSecondUndo.dailyHistory).not.toHaveProperty(yesterday);
+      expect(afterSecondUndo.dailyHistory[olderDay]).toBe(1);
+      expect(afterSecondUndo.dailyHistory[futureDay]).toBe(1);
+      expect(getAllTimeHistoryCount(afterSecondUndo.dailyHistory)).toBe(2);
+    }
+  );
+
+  it('undoes today first when today and yesterday both have taps', () => {
+    const yesterday = '2026-12-29';
+    const today = '2026-12-30';
+    let state = createInitialState();
+    for (const date of [today, today, yesterday]) {
+      state = incrementCounterState(state, date).nextState;
+    }
+
+    const afterUndo = decrementCounterState(state, today);
+    expect(afterUndo.dailyHistory).toEqual({ [yesterday]: 1, [today]: 1 });
+    expect(getActiveCounter(afterUndo)).toMatchObject({ count: 2, totalCount: 2 });
+
+    const afterSecondUndo = decrementCounterState(afterUndo, today);
+    expect(afterSecondUndo.dailyHistory).toEqual({ [yesterday]: 1 });
+    expect(getActiveCounter(afterSecondUndo)).toMatchObject({ count: 1, totalCount: 1 });
+    expect(getAllTimeHistoryCount(afterSecondUndo.dailyHistory)).toBe(1);
+  });
+
+  it('leaves future history untouched when there is no eligible day', () => {
+    const state = incrementCounterState(createInitialState(), '2026-12-31').nextState;
+
+    const afterUndo = decrementCounterState(state, '2026-12-30');
+
+    expect(getActiveCounter(afterUndo)).toMatchObject({ count: 0, totalCount: 0 });
+    expect(afterUndo.dailyHistory).toEqual({ '2026-12-31': 1 });
   });
 
   it('adds, edits, and deletes custom counters while protecting presets', () => {
