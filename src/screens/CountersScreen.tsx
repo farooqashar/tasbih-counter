@@ -1,6 +1,8 @@
 import React, { useMemo, useState } from 'react';
 import {
   Alert,
+  Keyboard,
+  KeyboardAvoidingView,
   Modal,
   Platform,
   Pressable,
@@ -399,16 +401,25 @@ export const CountersScreen: React.FC<CountersScreenProps> = ({
         animationType="fade"
         onRequestClose={() => setModalVisible(false)}
       >
-        <View style={styles.modalBackdrop}>
-          <View
-            style={[
-              styles.modalSheet,
-              {
-                backgroundColor: theme.surface,
-                borderColor: theme.surfaceBorder,
-              },
-            ]}
+        <KeyboardAvoidingView
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+          style={styles.modalBackdrop}
+        >
+          <ScrollView
+            contentContainerStyle={styles.modalScrollContent}
+            keyboardShouldPersistTaps="handled"
+            bounces={false}
           >
+            <Pressable
+              onPress={Keyboard.dismiss}
+              style={[
+                styles.modalSheet,
+                {
+                  backgroundColor: theme.surface,
+                  borderColor: theme.surfaceBorder,
+                },
+              ]}
+            >
             <Text style={[styles.modalTitle, { color: theme.textPrimary }]}>
               {editingCounter ? 'Edit Counter' : 'New Counter'}
             </Text>
@@ -539,8 +550,9 @@ export const CountersScreen: React.FC<CountersScreenProps> = ({
                 </Text>
               </Pressable>
             </View>
-          </View>
-        </View>
+            </Pressable>
+          </ScrollView>
+        </KeyboardAvoidingView>
       </Modal>
     </View>
   );
@@ -732,6 +744,9 @@ const styles = StyleSheet.create({
   modalBackdrop: {
     flex: 1,
     backgroundColor: 'rgba(0, 0, 0, 0.5)',
+  },
+  modalScrollContent: {
+    flexGrow: 1,
     justifyContent: 'center',
     padding: 24,
   },
