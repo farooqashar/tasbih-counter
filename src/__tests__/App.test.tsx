@@ -243,6 +243,21 @@ describe('foreground midnight rollover', () => {
     });
   });
 
+  it('labels history bars with their daily counts and leaves empty days blank', async () => {
+    const state = createInitialState();
+    await saveTasbihState({
+      ...state,
+      dailyHistory: { '2026-12-27': 1280, '2026-12-29': 33 },
+    });
+    const { getByTestId, queryByTestId } = await render(<App />);
+    await waitFor(() => expect(getByTestId('tab-counters')).toBeTruthy());
+    await fireEvent.press(getByTestId('tab-counters'));
+
+    expect(getByTestId('history-count-2026-12-27')).toHaveTextContent('1.2k');
+    expect(getByTestId('history-count-2026-12-29')).toHaveTextContent('33');
+    expect(queryByTestId('history-count-2026-12-28')).toBeNull();
+  });
+
   it('moves the Today marker and summary on the already-open history chart', async () => {
     const { getByTestId, getByText, getAllByText } = await render(<App />);
     await waitFor(() => expect(getByTestId('tab-counters')).toBeTruthy());
