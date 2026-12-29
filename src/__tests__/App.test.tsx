@@ -1,9 +1,19 @@
 import React from 'react';
-import { fireEvent, render, waitFor } from '@testing-library/react-native';
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  renderHook,
+  waitFor,
+} from '@testing-library/react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Haptics from 'expo-haptics';
 import App from '../../App';
+import { TasbihProvider, useTasbih } from '../context/TasbihContext';
+import { saveTasbihState } from '../storage/storage';
 import { DARK_THEME } from '../theme/theme';
+import { createInitialState, incrementCounterState } from '../utils/counterLogic';
 
 describe('Tasbih App integration', () => {
   beforeEach(async () => {
@@ -82,5 +92,64 @@ describe('Tasbih App integration', () => {
     await fireEvent.press(getByTestId('add-counter-button'));
     expect(getByTestId('counter-name-input').props).toMatchObject(expected);
     expect(getByTestId('counter-target-input').props).toMatchObject(expected);
+  });
+});
+
+describe('foreground midnight rollover', () => {
+  beforeEach(async () => {
+    jest.useFakeTimers({ now: new Date(2026, 11, 29, 23, 59, 55) });
+    await saveTasbihState(
+      incrementCounterState(createInitialState(), '2026-12-29').nextState
+    );
+  });
+
+  afterEach(async () => {
+    await cleanup();
+    jest.useRealTimers();
+  });
+
+  async function advanceClock(ms: number) {
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(ms);
+    });
+  }
+
+  it('updates the local day and Today count at midnight and schedules the next rollover', async () => {
+    const { result } = await renderHook(useTasbih, { wrapper: TasbihProvider });
+    await waitFor(() => expect(result.current.isLoaded).toBe(true));
+    expect(result.current).toMatchObject({ todayKey: '2026-12-29', todayCount: 1 });
+
+    await advanceClock(10_000);
+    expect(result.current).toMatchObject({
+      todayKey: '2026-12-30',
+      todayCount: 0,
+      streak: 1,
+      allTimeCount: 1,
+    });
+
+    await advanceClock(24 * 60 * 60 * 1000);
+    expect(result.current).toMatchObject({
+      todayKey: '2026-12-31',
+      todayCount: 0,
+      streak: 0,
+      allTimeCount: 1,
+    });
+  });
+
+  it('moves the Today marker and summary on the already-open history chart', async () => {
+    const { getByTestId, getByText, getAllByText } = await render(<App />);
+    await waitFor(() => expect(getByTestId('tab-counters')).toBeTruthy());
+    await fireEvent.press(getByTestId('tab-counters'));
+    const weekdays = /^(Sun|Mon|Tue|Wed|Thu|Fri|Sat)$/;
+    expect(getAllByText(weekdays)[6]).toHaveTextContent('Tue');
+    expect(getByText('Tue')).toHaveStyle({ fontWeight: '600' });
+    expect(getByText('Today').parent).toHaveTextContent(/1\s*Today/);
+
+    await advanceClock(10_000);
+
+    expect(getAllByText(weekdays)[6]).toHaveTextContent('Wed');
+    expect(getByText('Wed')).toHaveStyle({ fontWeight: '600' });
+    expect(getByText('Tue')).toHaveStyle({ fontWeight: '400' });
+    expect(getByText('Today').parent).toHaveTextContent(/0\s*Today/);
   });
 });
