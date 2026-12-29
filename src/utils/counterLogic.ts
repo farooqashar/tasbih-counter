@@ -1,0 +1,256 @@
+import type { AppSettings, Counter, TasbihState } from '../types/tasbih';
+
+export const PRESET_TARGETS = [33, 99] as const;
+
+export const DEFAULT_SETTINGS: AppSettings = {
+  defaultTarget: 33,
+  hapticsEnabled: true,
+  soundEnabled: false,
+  themeMode: 'system',
+  keepAwake: true,
+};
+
+export function createPresetCounters(defaultTarget: number = 33): Counter[] {
+  const now = new Date(0).toISOString();
+  return [
+    {
+      id: 'preset-subhanallah',
+      name: 'SubhanAllah',
+      arabic: 'سُبْحَانَ اللَّهِ',
+      count: 0,
+      target: defaultTarget,
+      totalCount: 0,
+      isPreset: true,
+      createdAt: now,
+    },
+    {
+      id: 'preset-alhamdulillah',
+      name: 'Alhamdulillah',
+      arabic: 'الْحَمْدُ لِلَّهِ',
+      count: 0,
+      target: defaultTarget,
+      totalCount: 0,
+      isPreset: true,
+      createdAt: now,
+    },
+    {
+      id: 'preset-allahu-akbar',
+      name: 'Allahu Akbar',
+      arabic: 'اللَّهُ أَكْبَرُ',
+      count: 0,
+      target: defaultTarget,
+      totalCount: 0,
+      isPreset: true,
+      createdAt: now,
+    },
+  ];
+}
+
+export function createInitialState(): TasbihState {
+  const counters = createPresetCounters(DEFAULT_SETTINGS.defaultTarget);
+  return {
+    counters,
+    activeCounterId: counters[0].id,
+    dailyHistory: {},
+    settings: { ...DEFAULT_SETTINGS },
+  };
+}
+
+export function sanitizeTarget(value: number): number {
+  if (!Number.isFinite(value)) return 33;
+  const rounded = Math.round(value);
+  return Math.max(1, Math.min(9999, rounded));
+}
+
+export interface CycleProgress {
+  cycleCount: number;
+  completedCycles: number;
+  progress: number;
+  isCycleComplete: boolean;
+}
+
+export function getProgressInCycle(count: number, target: number): CycleProgress {
+  const safeTarget = sanitizeTarget(target);
+  const safeCount = Math.max(0, Math.floor(count));
+  if (safeCount === 0) {
+    return {
+      cycleCount: 0,
+      completedCycles: 0,
+      progress: 0,
+      isCycleComplete: false,
+    };
+  }
+  const remainder = safeCount % safeTarget;
+  const isCycleComplete = remainder === 0;
+  const cycleCount = isCycleComplete ? safeTarget : remainder;
+  const completedCycles = Math.floor(safeCount / safeTarget);
+  return {
+    cycleCount,
+    completedCycles,
+    progress: cycleCount / safeTarget,
+    isCycleComplete,
+  };
+}
+
+export function getActiveCounter(state: TasbihState): Counter {
+  return (
+    state.counters.find((c) => c.id === state.activeCounterId) ??
+    state.counters[0]
+  );
+}
+
+export function incrementCounterState(
+  state: TasbihState,
+  todayKey: string
+): { nextState: TasbihState; reachedTarget: boolean; newCount: number } {
+  let reachedTarget = false;
+  let newCount = 0;
+
+  const counters = state.counters.map((counter) => {
+    if (counter.id !== state.activeCounterId) return counter;
+    newCount = counter.count + 1;
+    const safeTarget = sanitizeTarget(counter.target);
+    reachedTarget = newCount > 0 && newCount % safeTarget === 0;
+    return {
+      ...counter,
+      count: newCount,
+      totalCount: counter.totalCount + 1,
+    };
+  });
+
+  const dailyHistory = {
+    ...state.dailyHistory,
+    [todayKey]: (state.dailyHistory[todayKey] ?? 0) + 1,
+  };
+
+  return {
+    nextState: {
+      ...state,
+      counters,
+      dailyHistory,
+    },
+    reachedTarget,
+    newCount,
+  };
+}
+
+export function decrementCounterState(
+  state: TasbihState,
+  todayKey: string
+): TasbihState {
+  const active = getActiveCounter(state);
+  if (!active || active.count <= 0) {
+    return state;
+  }
+
+  const counters = state.counters.map((counter) => {
+    if (counter.id !== state.activeCounterId) return counter;
+    return {
+      ...counter,
+      count: Math.max(0, counter.count - 1),
+      totalCount: Math.max(0, counter.totalCount - 1),
+    };
+  });
+
+  const currentToday = state.dailyHistory[todayKey] ?? 0;
+  const dailyHistory = { ...state.dailyHistory };
+  if (currentToday > 1) {
+    dailyHistory[todayKey] = currentToday - 1;
+  } else if (currentToday === 1) {
+    delete dailyHistory[todayKey];
+  }
+
+  return {
+    ...state,
+    counters,
+    dailyHistory,
+  };
+}
+
+export function resetCounterState(
+  state: TasbihState,
+  counterId: string = state.activeCounterId
+): TasbihState {
+  return {
+    ...state,
+    counters: state.counters.map((counter) =>
+      counter.id === counterId ? { ...counter, count: 0 } : counter
+    ),
+  };
+}
+
+export function addCustomCounter(
+  state: TasbihState,
+  input: { name: string; arabic?: string; target?: number },
+  id: string = `custom-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`
+): TasbihState {
+  const trimmedName = input.name.trim();
+  if (!trimmedName) return state;
+  const trimmedArabic = input.arabic?.trim();
+  const target = sanitizeTarget(input.target ?? state.settings.defaultTarget);
+  const newCounter: Counter = {
+    id,
+    name: trimmedName,
+    arabic: trimmedArabic ? trimmedArabic : undefined,
+    count: 0,
+    target,
+    totalCount: 0,
+    isPreset: false,
+    createdAt: new Date().toISOString(),
+  };
+
+  return {
+    ...state,
+    counters: [...state.counters, newCounter],
+    activeCounterId: newCounter.id,
+  };
+}
+
+export function updateCounter(
+  state: TasbihState,
+  counterId: string,
+  patch: { name?: string; arabic?: string; target?: number }
+): TasbihState {
+  return {
+    ...state,
+    counters: state.counters.map((counter) => {
+      if (counter.id !== counterId) return counter;
+      const nextName =
+        patch.name !== undefined && patch.name.trim()
+          ? patch.name.trim()
+          : counter.name;
+      const nextArabic =
+        patch.arabic !== undefined
+          ? patch.arabic.trim() || undefined
+          : counter.arabic;
+      const nextTarget =
+        patch.target !== undefined
+          ? sanitizeTarget(patch.target)
+          : counter.target;
+      return {
+        ...counter,
+        name: nextName,
+        arabic: nextArabic,
+        target: nextTarget,
+      };
+    }),
+  };
+}
+
+export function deleteCustomCounter(
+  state: TasbihState,
+  counterId: string
+): TasbihState {
+  const target = state.counters.find((c) => c.id === counterId);
+  if (!target || target.isPreset) return state;
+
+  const counters = state.counters.filter((c) => c.id !== counterId);
+  const activeCounterId =
+    state.activeCounterId === counterId ? counters[0].id : state.activeCounterId;
+
+  return {
+    ...state,
+    counters,
+    activeCounterId,
+  };
+}
