@@ -163,6 +163,8 @@ export const SettingsScreen: React.FC = () => {
               keyboardType="number-pad"
               placeholder="Custom"
               placeholderTextColor={theme.textSecondary}
+              keyboardAppearance={theme.isDark ? 'dark' : 'light'}
+              selectionColor={theme.primaryAccent}
               style={[
                 styles.customInput,
                 {
