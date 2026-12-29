@@ -3,6 +3,7 @@ import { fireEvent, render, waitFor } from '@testing-library/react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Haptics from 'expo-haptics';
 import App from '../../App';
+import { DARK_THEME } from '../theme/theme';
 
 describe('Tasbih App integration', () => {
   beforeEach(async () => {
@@ -59,5 +60,27 @@ describe('Tasbih App integration', () => {
     // Back to Counter tab and verify target updated
     await fireEvent.press(getByTestId('tab-counter'));
     expect(getByText('Target 99')).toBeTruthy();
+  });
+
+  it('uses a dark keyboard and accent cursor on inputs in dark mode', async () => {
+    const { getByTestId } = await render(<App />);
+
+    await waitFor(() => {
+      expect(getByTestId('tab-settings')).toBeTruthy();
+    });
+
+    await fireEvent.press(getByTestId('tab-settings'));
+    await fireEvent.press(getByTestId('theme-dark'));
+
+    const expected = {
+      keyboardAppearance: 'dark',
+      selectionColor: DARK_THEME.primaryAccent,
+    };
+    expect(getByTestId('settings-custom-target').props).toMatchObject(expected);
+
+    await fireEvent.press(getByTestId('tab-counters'));
+    await fireEvent.press(getByTestId('add-counter-button'));
+    expect(getByTestId('counter-name-input').props).toMatchObject(expected);
+    expect(getByTestId('counter-target-input').props).toMatchObject(expected);
   });
 });

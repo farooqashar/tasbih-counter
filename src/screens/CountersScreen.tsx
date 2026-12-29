@@ -433,6 +433,8 @@ export const CountersScreen: React.FC<CountersScreenProps> = ({
               onChangeText={setNameInput}
               placeholder="e.g. Astaghfirullah"
               placeholderTextColor={theme.textSecondary}
+              keyboardAppearance={theme.isDark ? 'dark' : 'light'}
+              selectionColor={theme.primaryAccent}
               style={[
                 styles.input,
                 {
@@ -451,6 +453,8 @@ export const CountersScreen: React.FC<CountersScreenProps> = ({
               onChangeText={setArabicInput}
               placeholder="أَسْتَغْفِرُ اللَّهَ"
               placeholderTextColor={theme.textSecondary}
+              keyboardAppearance={theme.isDark ? 'dark' : 'light'}
+              selectionColor={theme.primaryAccent}
               style={[
                 styles.input,
                 {
@@ -505,6 +509,8 @@ export const CountersScreen: React.FC<CountersScreenProps> = ({
                 keyboardType="number-pad"
                 placeholder="Custom"
                 placeholderTextColor={theme.textSecondary}
+                keyboardAppearance={theme.isDark ? 'dark' : 'light'}
+                selectionColor={theme.primaryAccent}
                 style={[
                   styles.targetCustomInput,
                   {
@@ -793,6 +799,7 @@ const styles = StyleSheet.create({
   },
   targetCustomInput: {
     flex: 1,
+    minWidth: 0,
     borderWidth: 1,
     borderRadius: 12,
     paddingHorizontal: 12,
