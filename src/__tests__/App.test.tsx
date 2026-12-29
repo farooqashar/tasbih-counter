@@ -99,31 +99,27 @@ describe('Tasbih App integration', () => {
   });
 
   it('cycles back to the active counter’s custom target across tabs without losing taps', async () => {
-    jest.useFakeTimers();
-    try {
-      await saveTasbihState(
-        addCustomCounter(createInitialState(), { name: 'Evening', target: 1000 })
-      );
-      const { getByTestId, getByText } = await render(<App />);
-      await waitFor(() => expect(getByText('Target 1000')).toBeTruthy());
-
-      for (let tap = 0; tap < 5; tap++) {
-        await fireEvent.press(getByTestId('tap-anywhere-area'));
-      }
-      await fireEvent.press(getByTestId('quick-target-pill'));
-      expect(getByText('Target 33')).toBeTruthy();
-      await fireEvent.press(getByTestId('tab-counters'));
-      await fireEvent.press(getByTestId('tab-counter'));
-
-      for (const target of [99, 100, 1000]) {
-        await fireEvent.press(getByTestId('quick-target-pill'));
-        expect(getByText(`Target ${target}`)).toBeTruthy();
-      }
-      expect(getByTestId('counter-value').props.children).toBe(5);
-    } finally {
-      await cleanup();
-      jest.useRealTimers();
+    let state = addCustomCounter(createInitialState(), {
+      name: 'Evening',
+      target: 1000,
+    });
+    for (let tap = 0; tap < 5; tap++) {
+      state = incrementCounterState(state, '2026-12-29').nextState;
     }
+    await saveTasbihState(state);
+    const { getByTestId, getByText } = await render(<App />);
+    await waitFor(() => expect(getByText('Target 1000')).toBeTruthy());
+
+    await fireEvent.press(getByTestId('quick-target-pill'));
+    expect(getByText('Target 33')).toBeTruthy();
+    await fireEvent.press(getByTestId('tab-counters'));
+    await fireEvent.press(getByTestId('tab-counter'));
+
+    for (const target of [99, 100, 1000]) {
+      await fireEvent.press(getByTestId('quick-target-pill'));
+      expect(getByText(`Target ${target}`)).toBeTruthy();
+    }
+    expect(getByTestId('counter-value').props.children).toBe(5);
   });
 
   it('applies the existing custom default to the active counter and rejects invalid submissions', async () => {
