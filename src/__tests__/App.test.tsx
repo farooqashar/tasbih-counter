@@ -93,6 +93,47 @@ describe('Tasbih App integration', () => {
     expect(getByTestId('counter-name-input').props).toMatchObject(expected);
     expect(getByTestId('counter-target-input').props).toMatchObject(expected);
   });
+
+  it('rejects invalid targets when creating and editing a counter', async () => {
+    const { getByLabelText, getByTestId, getByText, queryByText } = await render(<App />);
+    const targetError = 'Enter a whole number from 1 to 9999.';
+
+    await waitFor(() => {
+      expect(getByTestId('tab-counters')).toBeTruthy();
+    });
+    await fireEvent.press(getByTestId('tab-counters'));
+    await fireEvent.press(getByTestId('add-counter-button'));
+    await fireEvent.changeText(getByTestId('counter-name-input'), 'Custom dhikr');
+
+    const submitTarget = async (target: string) => {
+      await fireEvent.changeText(getByTestId('counter-target-input'), target);
+      await fireEvent.press(getByTestId('save-counter-button'));
+    };
+
+    for (const invalid of ['', '0', '-5', '100abc', '10000']) {
+      await submitTarget(invalid);
+      expect(getByText(targetError)).toBeTruthy();
+      expect(queryByText('Custom dhikr')).toBeNull();
+    }
+
+    await submitTarget('100');
+    expect(queryByText(targetError)).toBeNull();
+    expect(getByText('0/100')).toBeTruthy();
+    await fireEvent.press(getByLabelText('Edit Custom dhikr'));
+
+    for (const invalid of ['', '0', '-5', '100abc', '10000']) {
+      await submitTarget(invalid);
+      expect(getByText(targetError)).toBeTruthy();
+      expect(getByTestId('counter-target-input').props.value).toBe(invalid);
+    }
+
+    await fireEvent.press(getByText('Cancel'));
+    expect(getByText('0/100')).toBeTruthy();
+    await fireEvent.press(getByLabelText('Edit Custom dhikr'));
+    await submitTarget('1000');
+    expect(queryByText(targetError)).toBeNull();
+    expect(getByText('0/1000')).toBeTruthy();
+  });
 });
 
 describe('foreground midnight rollover', () => {

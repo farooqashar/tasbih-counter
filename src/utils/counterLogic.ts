@@ -1,6 +1,7 @@
 import type { AppSettings, Counter, TasbihState } from '../types/tasbih';
 
 export const PRESET_TARGETS = [33, 99] as const;
+export const MAX_TARGET = 9999;
 
 export const DEFAULT_SETTINGS: AppSettings = {
   defaultTarget: 33,
@@ -59,7 +60,7 @@ export function createInitialState(): TasbihState {
 export function sanitizeTarget(value: number): number {
   if (!Number.isFinite(value)) return 33;
   const rounded = Math.round(value);
-  return Math.max(1, Math.min(9999, rounded));
+  return Math.max(1, Math.min(MAX_TARGET, rounded));
 }
 
 export interface CycleProgress {

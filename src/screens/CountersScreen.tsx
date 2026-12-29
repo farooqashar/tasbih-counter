@@ -1,7 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import {
   Alert,
-  Keyboard,
   KeyboardAvoidingView,
   Modal,
   Platform,
@@ -15,7 +14,11 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { useTasbih } from '../context/TasbihContext';
 import type { Counter } from '../types/tasbih';
-import { getProgressInCycle, PRESET_TARGETS } from '../utils/counterLogic';
+import {
+  getProgressInCycle,
+  MAX_TARGET,
+  PRESET_TARGETS,
+} from '../utils/counterLogic';
 import { getRecentDays, parseDateKey } from '../utils/date';
 
 interface CountersScreenProps {
@@ -46,6 +49,9 @@ export const CountersScreen: React.FC<CountersScreenProps> = ({
   const [targetInput, setTargetInput] = useState(
     String(state.settings.defaultTarget)
   );
+  const target = Number(targetInput);
+  const isTargetValid =
+    /^\d+$/.test(targetInput) && target >= 1 && target <= MAX_TARGET;
 
   const recentDays = useMemo(
     () => getRecentDays(state.dailyHistory, 7, parseDateKey(todayKey)),
@@ -74,11 +80,7 @@ export const CountersScreen: React.FC<CountersScreenProps> = ({
 
   const handleSave = () => {
     const trimmed = nameInput.trim();
-    if (!trimmed) return;
-    const parsedTarget = Number.parseInt(targetInput, 10);
-    const target = Number.isFinite(parsedTarget) && parsedTarget > 0
-      ? parsedTarget
-      : state.settings.defaultTarget;
+    if (!trimmed || !isTargetValid) return;
 
     if (editingCounter) {
       editCounter(editingCounter.id, {
@@ -411,8 +413,7 @@ export const CountersScreen: React.FC<CountersScreenProps> = ({
             keyboardShouldPersistTaps="handled"
             bounces={false}
           >
-            <Pressable
-              onPress={Keyboard.dismiss}
+            <View
               style={[
                 styles.modalSheet,
                 {
@@ -522,6 +523,14 @@ export const CountersScreen: React.FC<CountersScreenProps> = ({
                 ]}
               />
             </View>
+            {!isTargetValid && (
+              <Text
+                accessibilityLiveRegion="polite"
+                style={[styles.targetError, { color: theme.danger }]}
+              >
+                Enter a whole number from 1 to {MAX_TARGET}.
+              </Text>
+            )}
 
             <View style={styles.modalButtons}>
               <Pressable
@@ -557,7 +566,7 @@ export const CountersScreen: React.FC<CountersScreenProps> = ({
                 </Text>
               </Pressable>
             </View>
-            </Pressable>
+            </View>
           </ScrollView>
         </KeyboardAvoidingView>
       </Modal>
@@ -807,6 +816,10 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     fontSize: 15,
     fontVariant: ['tabular-nums'],
+  },
+  targetError: {
+    fontSize: 12,
+    marginTop: 6,
   },
   modalButtons: {
     flexDirection: 'row',
