@@ -10,8 +10,8 @@ export function useSoundFeedback() {
 
   const playTap = useCallback(() => {
     try {
-      tapPlayer.seekTo(0);
-      tapPlayer.play();
+      void Promise.resolve(tapPlayer.seekTo(0)).catch(() => {});
+      void Promise.resolve(tapPlayer.play()).catch(() => {});
     } catch {
       // Ignore audio playback errors
     }
@@ -19,8 +19,8 @@ export function useSoundFeedback() {
 
   const playMilestone = useCallback(() => {
     try {
-      milestonePlayer.seekTo(0);
-      milestonePlayer.play();
+      void Promise.resolve(milestonePlayer.seekTo(0)).catch(() => {});
+      void Promise.resolve(milestonePlayer.play()).catch(() => {});
     } catch {
       // Ignore audio playback errors
     }

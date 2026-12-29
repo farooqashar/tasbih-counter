@@ -7,7 +7,7 @@ import React, {
   useRef,
   useState,
 } from 'react';
-import { AppState, useColorScheme } from 'react-native';
+import { AppState, Platform, useColorScheme } from 'react-native';
 import type { AppSettings, Counter, TasbihState } from '../types/tasbih';
 import { type AppTheme, getTheme } from '../theme/theme';
 import {
@@ -67,6 +67,7 @@ export interface TasbihContextValue {
 }
 
 const TasbihContext = createContext<TasbihContextValue | null>(null);
+const PERSIST_DELAY_MS = 250;
 
 export const TasbihProvider: React.FC<{ children: React.ReactNode }> = ({
   children,
@@ -82,14 +83,35 @@ export const TasbihProvider: React.FC<{ children: React.ReactNode }> = ({
   } | null>(null);
 
   const stateRef = useRef(state);
-  stateRef.current = state;
+  const persistTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const { playTap, playMilestone } = useSoundFeedback();
+
+  const flushPersistence = useCallback(() => {
+    if (persistTimer.current === null) return;
+    clearTimeout(persistTimer.current);
+    persistTimer.current = null;
+    void saveTasbihState(stateRef.current);
+  }, []);
+
+  const updateState = useCallback(
+    (update: TasbihState | ((current: TasbihState) => TasbihState)) => {
+      const current = stateRef.current;
+      const next = typeof update === 'function' ? update(current) : update;
+      if (next === current) return;
+      stateRef.current = next;
+      setState(next);
+      if (persistTimer.current !== null) clearTimeout(persistTimer.current);
+      persistTimer.current = setTimeout(flushPersistence, PERSIST_DELAY_MS);
+    },
+    [flushPersistence]
+  );
 
   useEffect(() => {
     let mounted = true;
     loadTasbihState().then((loaded) => {
       if (mounted) {
+        stateRef.current = loaded;
         setState(loaded);
         setIsLoaded(true);
       }
@@ -121,18 +143,25 @@ export const TasbihProvider: React.FC<{ children: React.ReactNode }> = ({
     const subscription = AppState.addEventListener('change', (nextState) => {
       if (nextState === 'active') {
         refreshDay();
+      } else if (nextState === 'background' || nextState === 'inactive') {
+        flushPersistence();
       }
     });
+    const web = Platform.OS === 'web' && typeof window !== 'undefined';
+    if (web) {
+      window.addEventListener('beforeunload', flushPersistence);
+      window.addEventListener('pagehide', flushPersistence);
+    }
     return () => {
       clearTimeout(midnightTimeout);
+      flushPersistence();
       subscription.remove();
+      if (web) {
+        window.removeEventListener('beforeunload', flushPersistence);
+        window.removeEventListener('pagehide', flushPersistence);
+      }
     };
-  }, []);
-
-  useEffect(() => {
-    if (!isLoaded) return;
-    saveTasbihState(state);
-  }, [state, isLoaded]);
+  }, [flushPersistence]);
 
   const increment = useCallback(() => {
     const current = stateRef.current;
@@ -142,7 +171,7 @@ export const TasbihProvider: React.FC<{ children: React.ReactNode }> = ({
       current,
       currentKey
     );
-    setState(nextState);
+    updateState(nextState);
 
     if (reachedTarget) {
       const active = getActiveCounter(nextState);
@@ -165,56 +194,57 @@ export const TasbihProvider: React.FC<{ children: React.ReactNode }> = ({
         playTap();
       }
     }
-  }, [playMilestone, playTap]);
+  }, [playMilestone, playTap, updateState]);
 
   const decrement = useCallback(() => {
     const currentKey = getTodayKey();
     setTodayKey(currentKey);
-    setState((prev) => decrementCounterState(prev, currentKey));
+    updateState((prev) => decrementCounterState(prev, currentKey));
+    setLastMilestone(null);
     if (stateRef.current.settings.hapticsEnabled) {
       triggerSelectionHaptic();
     }
-  }, []);
+  }, [updateState]);
 
   const resetActive = useCallback(() => {
-    setState((prev) => resetCounterState(prev, prev.activeCounterId));
+    updateState((prev) => resetCounterState(prev, prev.activeCounterId));
     setLastMilestone(null);
     if (stateRef.current.settings.hapticsEnabled) {
       triggerSelectionHaptic();
     }
-  }, []);
+  }, [updateState]);
 
   const resetCounter = useCallback((counterId: string) => {
-    setState((prev) => resetCounterState(prev, counterId));
+    updateState((prev) => resetCounterState(prev, counterId));
     if (stateRef.current.settings.hapticsEnabled) {
       triggerSelectionHaptic();
     }
-  }, []);
+  }, [updateState]);
 
   const selectCounter = useCallback((counterId: string) => {
-    setState((prev) => ({ ...prev, activeCounterId: counterId }));
+    updateState((prev) => ({ ...prev, activeCounterId: counterId }));
     setLastMilestone(null);
     if (stateRef.current.settings.hapticsEnabled) {
       triggerSelectionHaptic();
     }
-  }, []);
+  }, [updateState]);
 
   const setActiveTarget = useCallback((target: number) => {
     const safe = sanitizeTarget(target);
-    setState((prev) =>
+    updateState((prev) =>
       updateCounter(prev, prev.activeCounterId, { target: safe })
     );
     if (stateRef.current.settings.hapticsEnabled) {
       triggerSelectionHaptic();
     }
-  }, []);
+  }, [updateState]);
 
   const addCounter = useCallback(
     (input: { name: string; arabic?: string; target?: number }) => {
-      setState((prev) => addCustomCounter(prev, input));
+      updateState((prev) => addCustomCounter(prev, input));
       setLastMilestone(null);
     },
-    []
+    [updateState]
   );
 
   const editCounter = useCallback(
@@ -222,17 +252,17 @@ export const TasbihProvider: React.FC<{ children: React.ReactNode }> = ({
       counterId: string,
       patch: { name?: string; arabic?: string; target?: number }
     ) => {
-      setState((prev) => updateCounter(prev, counterId, patch));
+      updateState((prev) => updateCounter(prev, counterId, patch));
     },
-    []
+    [updateState]
   );
 
   const deleteCounter = useCallback((counterId: string) => {
-    setState((prev) => deleteCustomCounter(prev, counterId));
-  }, []);
+    updateState((prev) => deleteCustomCounter(prev, counterId));
+  }, [updateState]);
 
   const updateSettings = useCallback((patch: Partial<AppSettings>) => {
-    setState((prev) => ({
+    updateState((prev) => ({
       ...prev,
       settings: {
         ...prev.settings,
@@ -243,13 +273,14 @@ export const TasbihProvider: React.FC<{ children: React.ReactNode }> = ({
             : prev.settings.defaultTarget,
       },
     }));
-  }, []);
+  }, [updateState]);
 
   const resetAllData = useCallback(async () => {
-    await clearTasbihState();
-    setState(createInitialState());
+    const cleared = clearTasbihState();
+    updateState(createInitialState());
     setLastMilestone(null);
-  }, []);
+    await cleared;
+  }, [updateState]);
 
   const activeCounter = useMemo(() => getActiveCounter(state), [state]);
   const theme = useMemo(
