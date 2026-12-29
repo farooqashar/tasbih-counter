@@ -7,7 +7,7 @@ import React, {
   useRef,
   useState,
 } from 'react';
-import { useColorScheme } from 'react-native';
+import { AppState, useColorScheme } from 'react-native';
 import type { AppSettings, Counter, TasbihState } from '../types/tasbih';
 import { type AppTheme, getTheme } from '../theme/theme';
 import {
@@ -26,6 +26,7 @@ import {
   getAllTimeHistoryCount,
   getTodayCount,
   getTodayKey,
+  parseDateKey,
 } from '../utils/date';
 import {
   clearTasbihState,
@@ -72,6 +73,7 @@ export const TasbihProvider: React.FC<{ children: React.ReactNode }> = ({
   const systemScheme = useColorScheme();
   const [state, setState] = useState<TasbihState>(createInitialState);
   const [isLoaded, setIsLoaded] = useState(false);
+  const [todayKey, setTodayKey] = useState<string>(() => getTodayKey());
   const [lastMilestone, setLastMilestone] = useState<{
     count: number;
     target: number;
@@ -97,16 +99,29 @@ export const TasbihProvider: React.FC<{ children: React.ReactNode }> = ({
   }, []);
 
   useEffect(() => {
+    const subscription = AppState.addEventListener('change', (nextState) => {
+      if (nextState === 'active') {
+        const currentKey = getTodayKey();
+        setTodayKey((prev) => (prev === currentKey ? prev : currentKey));
+      }
+    });
+    return () => {
+      subscription.remove();
+    };
+  }, []);
+
+  useEffect(() => {
     if (!isLoaded) return;
     saveTasbihState(state);
   }, [state, isLoaded]);
 
   const increment = useCallback(() => {
     const current = stateRef.current;
-    const todayKey = getTodayKey();
+    const currentKey = getTodayKey();
+    setTodayKey((prev) => (prev === currentKey ? prev : currentKey));
     const { nextState, reachedTarget, newCount } = incrementCounterState(
       current,
-      todayKey
+      currentKey
     );
     setState(nextState);
 
@@ -220,13 +235,14 @@ export const TasbihProvider: React.FC<{ children: React.ReactNode }> = ({
     () => getTheme(state.settings.themeMode, systemScheme),
     [state.settings.themeMode, systemScheme]
   );
+  const todayDate = useMemo(() => parseDateKey(todayKey), [todayKey]);
   const todayCount = useMemo(
-    () => getTodayCount(state.dailyHistory),
-    [state.dailyHistory]
+    () => getTodayCount(state.dailyHistory, todayDate),
+    [state.dailyHistory, todayDate]
   );
   const streak = useMemo(
-    () => calculateStreak(state.dailyHistory),
-    [state.dailyHistory]
+    () => calculateStreak(state.dailyHistory, todayDate),
+    [state.dailyHistory, todayDate]
   );
   const allTimeCount = useMemo(
     () => getAllTimeHistoryCount(state.dailyHistory),
