@@ -38,6 +38,14 @@ export const SettingsScreen: React.FC = () => {
       : String(settings.defaultTarget)
   );
 
+  const switchColors = (value: boolean) => ({
+    trackColor: { false: theme.switchTrackOff, true: theme.primaryAccent },
+    thumbColor: value ? theme.textOnAccent : theme.switchThumbOff,
+    ios_backgroundColor: theme.switchTrackOff,
+    // react-native-web only; its on-state thumb ignores thumbColor
+    activeThumbColor: theme.textOnAccent,
+  });
+
   const handleSelectTarget = (value: number) => {
     updateSettings({ defaultTarget: value });
     setActiveTarget(value);
@@ -207,10 +215,7 @@ export const SettingsScreen: React.FC = () => {
               onValueChange={(value) =>
                 updateSettings({ hapticsEnabled: value })
               }
-              trackColor={{
-                false: theme.surfaceMuted,
-                true: theme.primaryAccent,
-              }}
+              {...switchColors(settings.hapticsEnabled)}
             />
           </View>
 
@@ -233,10 +238,7 @@ export const SettingsScreen: React.FC = () => {
               testID="switch-sound"
               value={settings.soundEnabled}
               onValueChange={(value) => updateSettings({ soundEnabled: value })}
-              trackColor={{
-                false: theme.surfaceMuted,
-                true: theme.primaryAccent,
-              }}
+              {...switchColors(settings.soundEnabled)}
             />
           </View>
 
@@ -259,10 +261,7 @@ export const SettingsScreen: React.FC = () => {
               testID="switch-keep-awake"
               value={settings.keepAwake}
               onValueChange={(value) => updateSettings({ keepAwake: value })}
-              trackColor={{
-                false: theme.surfaceMuted,
-                true: theme.primaryAccent,
-              }}
+              {...switchColors(settings.keepAwake)}
             />
           </View>
         </View>

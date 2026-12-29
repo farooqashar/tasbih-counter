@@ -17,6 +17,8 @@ export interface AppTheme {
   textPrimary: string;
   textSecondary: string;
   textOnAccent: string;
+  switchTrackOff: string;
+  switchThumbOff: string;
   danger: string;
   dangerSoft: string;
   tabBarBackground: string;
@@ -39,6 +41,8 @@ export const LIGHT_THEME: AppTheme = {
   textPrimary: '#141F1B',
   textSecondary: 'rgba(0, 0, 0, 0.56)',
   textOnAccent: '#FFFFFF',
+  switchTrackOff: '#BDB8AC',
+  switchThumbOff: '#FFFFFF',
   danger: '#C63636',
   dangerSoft: 'rgba(198, 54, 54, 0.10)',
   tabBarBackground: '#FAF9F5',
@@ -60,6 +64,8 @@ export const DARK_THEME: AppTheme = {
   textPrimary: '#F4F7F5',
   textSecondary: 'rgba(255, 255, 255, 0.65)',
   textOnAccent: '#071410',
+  switchTrackOff: '#3A4D46',
+  switchThumbOff: '#AEBBB6',
   danger: '#F26B6B',
   dangerSoft: 'rgba(242, 107, 107, 0.15)',
   tabBarBackground: '#0E1916',
