@@ -1,4 +1,9 @@
-import type { AppSettings, Counter, TasbihState } from '../types/tasbih';
+import type {
+  AppSettings,
+  Counter,
+  DailyHistory,
+  TasbihState,
+} from '../types/tasbih';
 
 export const PRESET_TARGETS = [33, 99] as const;
 export const MAX_TARGET = 9999;
@@ -171,6 +176,29 @@ export function incrementCounterState(
   };
 }
 
+export function removeFromHistory(
+  history: DailyHistory,
+  todayKey: string
+): DailyHistory {
+  const dailyHistory = { ...history };
+  const historyKey =
+    dailyHistory[todayKey] > 0
+      ? todayKey
+      : Object.keys(dailyHistory)
+          .filter((key) => key <= todayKey && dailyHistory[key] > 0)
+          .sort()
+          .pop();
+  if (historyKey !== undefined) {
+    const count = dailyHistory[historyKey];
+    if (count > 1) {
+      dailyHistory[historyKey] = count - 1;
+    } else {
+      delete dailyHistory[historyKey];
+    }
+  }
+  return dailyHistory;
+}
+
 export function decrementCounterState(
   state: TasbihState,
   todayKey: string
@@ -189,27 +217,10 @@ export function decrementCounterState(
     };
   });
 
-  const dailyHistory = { ...state.dailyHistory };
-  const historyKey =
-    dailyHistory[todayKey] > 0
-      ? todayKey
-      : Object.keys(dailyHistory)
-          .filter((key) => key <= todayKey && dailyHistory[key] > 0)
-          .sort()
-          .pop();
-  if (historyKey !== undefined) {
-    const count = dailyHistory[historyKey];
-    if (count > 1) {
-      dailyHistory[historyKey] = count - 1;
-    } else {
-      delete dailyHistory[historyKey];
-    }
-  }
-
   return {
     ...state,
     counters,
-    dailyHistory,
+    dailyHistory: removeFromHistory(state.dailyHistory, todayKey),
   };
 }
 

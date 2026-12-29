@@ -184,6 +184,35 @@ describe('Tasbih App integration', () => {
     alert.mockRestore();
   });
 
+  it('guides through after-prayer 33/33/34 and leaves free counting as it was', async () => {
+    const { getByTestId, getByText, queryByTestId } = await render(<App />);
+    await waitFor(() => expect(getByTestId('tap-anywhere-area')).toBeTruthy());
+    const tap = async (times: number) => {
+      for (let i = 0; i < times; i += 1) {
+        await fireEvent.press(getByTestId('after-prayer-tap-area'));
+      }
+    };
+    const status = () => getByTestId('after-prayer-status');
+
+    await fireEvent.press(getByTestId('tap-anywhere-area'));
+    await fireEvent.press(getByTestId('after-prayer-open'));
+    await tap(33);
+    expect(status()).toHaveTextContent('SubhanAllah done · now Alhamdulillah');
+    expect(getByTestId('counter-value').props.children).toBe(0);
+    await tap(33);
+    expect(status()).toHaveTextContent('Alhamdulillah done · now Allahu Akbar');
+    await tap(34);
+    expect(status()).toHaveTextContent('Complete · 100');
+    expect(getByTestId('counter-value').props.children).toBe(100);
+
+    await fireEvent.press(getByTestId('after-prayer-restart'));
+    expect(getByTestId('counter-value').props.children).toBe(0);
+    await fireEvent.press(getByTestId('after-prayer-exit'));
+    expect(queryByTestId('after-prayer-tap-area')).toBeNull();
+    expect(getByTestId('counter-value').props.children).toBe(1);
+    expect(getByText('Today').parent).toHaveTextContent(/101/);
+  });
+
   it('rejects invalid targets when creating and editing a counter', async () => {
     const { getByLabelText, getByTestId, getByText, queryByText } = await render(<App />);
     const targetError = 'Enter a whole number from 1 to 9999.';

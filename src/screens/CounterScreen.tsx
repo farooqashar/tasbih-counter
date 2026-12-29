@@ -16,6 +16,7 @@ import {
 } from 'expo-keep-awake';
 import { useTasbih } from '../context/TasbihContext';
 import { getRingSize, ProgressRing } from '../components/ProgressRing';
+import { AfterPrayerView } from './AfterPrayerView';
 
 interface CounterScreenProps {
   isActive: boolean;
@@ -39,6 +40,7 @@ export const CounterScreen: React.FC<CounterScreenProps> = ({
     decrement,
     resetActive,
     cycleActiveTarget,
+    openAfterPrayer,
   } = useTasbih();
 
   const { width, height } = useWindowDimensions();
@@ -102,6 +104,10 @@ export const CounterScreen: React.FC<CounterScreenProps> = ({
     lastMilestone !== null &&
     activeCounter.count > 0 &&
     activeCounter.count % activeCounter.target === 0;
+
+  if (state.afterPrayer?.open) {
+    return <AfterPrayerView />;
+  }
 
   return (
     <View style={[styles.root, { backgroundColor: theme.background }]}>
@@ -238,6 +244,30 @@ export const CounterScreen: React.FC<CounterScreenProps> = ({
             </Text>
           </View>
         </View>
+      </Pressable>
+
+      <Pressable
+        testID="after-prayer-open"
+        accessibilityRole="button"
+        onPress={openAfterPrayer}
+        style={[
+          styles.afterPrayerButton,
+          {
+            backgroundColor: theme.surface,
+            borderColor: theme.surfaceBorder,
+          },
+        ]}
+      >
+        <Ionicons
+          name="moon-outline"
+          size={16}
+          color={theme.primaryAccent}
+        />
+        <Text
+          style={[styles.afterPrayerLabel, { color: theme.primaryAccent }]}
+        >
+          After Prayer · 33/33/34
+        </Text>
       </Pressable>
 
       {/* Bottom Controls */}
@@ -389,6 +419,20 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: '600',
     fontVariant: ['tabular-nums'],
+  },
+  afterPrayerButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingVertical: 11,
+    borderRadius: 16,
+    borderWidth: 1,
+    marginBottom: 10,
+  },
+  afterPrayerLabel: {
+    fontSize: 14,
+    fontWeight: '600',
   },
   controlsRow: {
     flexDirection: 'row',

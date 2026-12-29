@@ -24,9 +24,15 @@ export interface AppSettings {
   keepAwake: boolean;
 }
 
+export interface AfterPrayerSession {
+  open: boolean;
+  count: number;
+}
+
 export interface TasbihState {
   counters: Counter[];
   activeCounterId: string;
   dailyHistory: DailyHistory;
   settings: AppSettings;
+  afterPrayer?: AfterPrayerSession;
 }
